@@ -1966,6 +1966,11 @@ fun SettingsScreen(
         val recentUpdates = remember {
             listOf(
                 VersionEntry(
+                    version = "v1.0.270",
+                    summary = "Refine Trip Details with an edge-aligned classification tag and full-bleed vehicle art.",
+                    date = "Nov 28, 2026"
+                ),
+                VersionEntry(
                     version = "v1.0.269",
                     summary = "Raise the Trip Details vehicle above the metrics and widen the white fade.",
                     date = "Nov 28, 2026"
