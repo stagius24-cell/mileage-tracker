@@ -107,7 +107,7 @@ import com.businesstracker.mileage.ui.theme.SpeedRed
 import com.businesstracker.mileage.ui.theme.SucculentPrimary
 import com.businesstracker.mileage.ui.theme.WeakGpsAmber
 import java.time.LocalDate
-import java.time.format.TextStyle
+import java.time.format.TextStyle as DateTextStyle
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 
@@ -189,7 +189,7 @@ fun DashboardScreen(
                         val m = state.selectedMonths.first()
                         try {
                             val d = LocalDate.parse("$m-01")
-                            "${d.month.getDisplayName(TextStyle.FULL, Locale.getDefault())} ${d.year}"
+                            "${d.month.getDisplayName(DateTextStyle.FULL, Locale.getDefault())} ${d.year}"
                         } catch (_: Exception) {
                             m
                         }
