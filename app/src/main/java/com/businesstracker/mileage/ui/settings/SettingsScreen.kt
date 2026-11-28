@@ -1966,6 +1966,11 @@ fun SettingsScreen(
         val recentUpdates = remember {
             listOf(
                 VersionEntry(
+                    version = "v1.0.274",
+                    summary = "Widen the vehicle fade toward the left and tighten Trip Details metrics.",
+                    date = "Nov 28, 2026"
+                ),
+                VersionEntry(
                     version = "v1.0.273",
                     summary = "Restore vehicle visibility in Trip Details and active tracking, and keep deductions readable.",
                     date = "Nov 28, 2026"

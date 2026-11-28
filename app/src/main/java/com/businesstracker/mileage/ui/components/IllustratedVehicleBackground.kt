@@ -24,7 +24,6 @@ internal fun IllustratedVehicleBackground(
     vehicleName: String,
     surface: Color,
     clearWidth: Dp,
-    clearBottomInset: Dp,
     modifier: Modifier = Modifier,
     fadeBottom: Boolean = false
 ) {
@@ -46,18 +45,18 @@ internal fun IllustratedVehicleBackground(
             modifier = Modifier.matchParentSize()
         )
         Canvas(Modifier.matchParentSize()) {
-            // Keep the diagonal transition in the space between the numbers and the car.
+            // Widen the fade toward the text. End it before the front of the car.
             val slope = 0.40f
-            val fadeX = size.width * 0.23f / (1 + slope * slope)
-            val start = Offset(
-                maxOf(size.width * 0.38f, clearWidth.toPx()),
-                (size.height - clearBottomInset.toPx()).coerceAtLeast(0f)
-            )
+            val fadeX = size.width * 0.40f / (1 + slope * slope)
+            val textAdjustment = (clearWidth.toPx() - size.width * 0.54f)
+                .coerceIn(0f, size.width * 0.04f)
+            val start = Offset(size.width * 0.12f + textAdjustment, size.height * 0.64f)
             drawRect(
                 Brush.linearGradient(
                     0f to surface,
-                    0.30f to surface.copy(alpha = 0.68f),
-                    0.68f to surface.copy(alpha = 0.18f),
+                    0.20f to surface.copy(alpha = 0.93f),
+                    0.50f to surface.copy(alpha = 0.57f),
+                    0.80f to surface.copy(alpha = 0.13f),
                     1f to surface.copy(alpha = 0f),
                     start = start,
                     end = start + Offset(fadeX, fadeX * slope)

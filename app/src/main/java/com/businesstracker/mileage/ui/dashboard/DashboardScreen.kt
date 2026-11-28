@@ -752,7 +752,6 @@ private fun DriveTrackingTable(
                             vehicleName = vehicleName,
                             surface = cardColor,
                             clearWidth = clearWidth,
-                            clearBottomInset = 36.dp,
                             modifier = Modifier.matchParentSize(),
                             fadeBottom = true
                         )

@@ -408,7 +408,7 @@ fun TripDetailScreen(
                     val durationWidth = textWidth(duration, metricStyle) + 23.dp
                     val deductionWidth = textWidth(deduction, metricStyle) + 23.dp
                     // Reserve space for per-child pixel rounding before deciding whether both values fit.
-                    val metricsWidth = durationWidth + deductionWidth + 25.dp
+                    val metricsWidth = durationWidth + deductionWidth + 17.dp
                     val informationLimit = (maxWidth - 62.dp).coerceAtLeast(1.dp)
                     val inlineMetrics = metricsWidth <= informationLimit
                     val textWidth = maxOf(
@@ -421,7 +421,6 @@ fun TripDetailScreen(
                         vehicleName = tripVehicleName,
                         surface = cardBackground,
                         clearWidth = clearWidth,
-                        clearBottomInset = 14.dp,
                         modifier = Modifier.matchParentSize()
                     )
 
@@ -472,7 +471,7 @@ fun TripDetailScreen(
                             if (inlineMetrics) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     Box(Modifier.width(durationWidth + 1.dp)) { durationMetric() }
                                     Box(Modifier.width(1.dp).height(20.dp).background(dividerColor))
