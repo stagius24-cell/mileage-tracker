@@ -392,22 +392,33 @@ fun TripDetailScreen(
                         tripVehicleName.contains("Model Y", ignoreCase = true) -> R.drawable.vehicle_modely_white
                         else -> R.drawable.vehicle_unknown
                     }
+                    val artworkLift = 22.dp
                     Image(
                         painter = painterResource(vehicleArtwork),
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         alignment = Alignment.BottomEnd,
-                        modifier = Modifier.matchParentSize()
+                        modifier = Modifier.matchParentSize().graphicsLayer {
+                            translationY = -artworkLift.toPx()
+                        }
                     )
-                    if (isDark) {
-                        Box(
-                            Modifier.matchParentSize().background(
-                                Brush.horizontalGradient(
-                                    0f to cardBackground,
-                                    0.42f to cardBackground,
-                                    0.67f to cardBackground.copy(alpha = 0.22f),
-                                    1f to cardBackground.copy(alpha = 0.12f)
-                                )
+                    Canvas(Modifier.matchParentSize()) {
+                        drawRect(
+                            Brush.linearGradient(
+                                0f to cardBackground,
+                                0.35f to cardBackground.copy(alpha = 0.94f),
+                                1f to cardBackground.copy(alpha = if (isDark) 0.14f else 0f),
+                                start = Offset(size.width * 0.31f, size.height * 0.35f),
+                                end = Offset(size.width * 0.62f, size.height * 0.63f)
+                            )
+                        )
+                        // Fade the road into the card before the shifted image ends.
+                        val artworkBottom = size.height - artworkLift.toPx()
+                        drawRect(
+                            Brush.verticalGradient(
+                                colors = listOf(cardBackground.copy(alpha = 0f), cardBackground),
+                                startY = artworkBottom - 14.dp.toPx(),
+                                endY = artworkBottom
                             )
                         )
                     }

@@ -1966,6 +1966,11 @@ fun SettingsScreen(
         val recentUpdates = remember {
             listOf(
                 VersionEntry(
+                    version = "v1.0.269",
+                    summary = "Raise the Trip Details vehicle above the metrics and widen the white fade.",
+                    date = "Nov 28, 2026"
+                ),
+                VersionEntry(
                     version = "v1.0.268",
                     summary = "Redesign the active drive card with illustrated vehicles and clearer live metrics.",
                     date = "Nov 28, 2026"
