@@ -8,6 +8,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -391,27 +392,37 @@ fun TripDetailScreen(
                             painter = painterResource(R.drawable.trip_scenery),
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
+                            alignment = Alignment.BottomCenter,
                             alpha = if (isDark) 0.55f else 1f,
-                            modifier = Modifier.fillMaxWidth(0.48f).fillMaxHeight()
+                            modifier = Modifier.fillMaxWidth(0.65f).fillMaxHeight()
                         )
                     }
-                    Box(
-                        Modifier.matchParentSize().background(
-                            Brush.horizontalGradient(
+                    Canvas(Modifier.matchParentSize()) {
+                        // The fade boundary leans 25 degrees from vertical.
+                        val halfFadeWidth = size.width * 0.20f
+                        val halfFadeRise = halfFadeWidth * 0.4663f // tan(25°)
+                        val center = Offset(size.width * 0.62f, size.height / 2f)
+                        val fade = Offset(halfFadeWidth, halfFadeRise)
+                        drawRect(
+                            Brush.linearGradient(
                                 0f to cardBackground,
-                                0.49f to cardBackground,
-                                0.55f to cardBackground.copy(alpha = 0.92f),
-                                0.63f to cardBackground.copy(alpha = 0.58f),
-                                0.72f to cardBackground.copy(alpha = 0.20f),
-                                0.80f to cardBackground.copy(alpha = 0f)
+                                0.20f to cardBackground.copy(alpha = 0.95f),
+                                0.48f to cardBackground.copy(alpha = 0.68f),
+                                0.76f to cardBackground.copy(alpha = 0.24f),
+                                1f to cardBackground.copy(alpha = 0f),
+                                start = center - fade,
+                                end = center + fade
                             )
                         )
-                    )
+                    }
                     Column(
-                        modifier = Modifier.fillMaxWidth().padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 14.dp),
+                            verticalAlignment = Alignment.Bottom
+                        ) {
                             val chipBg = when (trip.classification) {
                                 TripClassification.BUSINESS.value -> if (isDark) SucculentPrimary.copy(alpha = 0.16f) else Color(0xFFEDF5F0)
                                 TripClassification.PERSONAL.value -> if (isDark) Color(0xFF3B82F6).copy(alpha = 0.16f) else Color(0xFFEFF6FF)
@@ -422,7 +433,7 @@ fun TripDetailScreen(
                                 TripClassification.PERSONAL.value -> if (isDark) Color(0xFF93C5FD) else Color(0xFF2563EB)
                                 else -> if (isDark) Color(0xFFFCD34D) else Color(0xFFB45309)
                             }
-                            Column(Modifier.weight(3f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Column(Modifier.weight(3f)) {
                                 Text("Trip distance", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = mutedText)
                                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text(
@@ -430,6 +441,7 @@ fun TripDetailScreen(
                                         modifier = Modifier.alignByBaseline().weight(1f, fill = false),
                                         style = MaterialTheme.typography.headlineMedium.copy(
                                             fontSize = 34.sp,
+                                            lineHeight = 36.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             fontFeatureSettings = "tnum"
                                         ),
@@ -454,7 +466,7 @@ fun TripDetailScreen(
                                 else -> R.drawable.trip_car_neutral
                             }
                             Box(
-                                modifier = Modifier.weight(2f).heightIn(min = 56.dp)
+                                modifier = Modifier.weight(2f).heightIn(min = 48.dp)
                                     .semantics { contentDescription = "Vehicle: $tripVehicleName" }
                                     .clickable(role = Role.Button, onClickLabel = "Select vehicle") {
                                         showVehiclePicker = true
@@ -465,22 +477,22 @@ fun TripDetailScreen(
                                     painter = painterResource(vehicleArtwork),
                                     contentDescription = null,
                                     contentScale = ContentScale.Fit,
-                                    modifier = Modifier.fillMaxWidth(0.68f).height(58.dp)
+                                    modifier = Modifier.fillMaxWidth(0.68f).height(56.dp)
                                 )
                             }
                         }
-                        val sageBg = if (isDark) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.94f) else Color(0xFFE6F3EB).copy(alpha = 0.93f)
+                        val sageBg = if (isDark) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.94f) else Color(0xFFE6F3EB).copy(alpha = 0.95f)
                         val deductionPositive = trip.calculatedDeduction > 0.0
                         Surface(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 11.dp),
                             shape = RoundedCornerShape(12.dp),
                             color = sageBg
                         ) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .heightIn(min = 40.dp)
-                                    .padding(horizontal = 6.dp, vertical = 5.dp),
+                                    .heightIn(min = 38.dp)
+                                    .padding(horizontal = 6.dp, vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 CompactMetricCell(
