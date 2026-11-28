@@ -1,18 +1,17 @@
 package com.businesstracker.mileage.ui.dashboard
 
-import com.businesstracker.mileage.R
+import com.businesstracker.mileage.ui.components.IllustratedVehicleBackground
+import com.businesstracker.mileage.ui.components.RoadHighwayIcon
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.Canvas
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 
@@ -701,11 +700,6 @@ private fun DriveTrackingTable(
             }
         } else {
             val vehicleName = serviceState.vehicleName ?: "Unknown vehicle"
-            val artwork = when {
-                vehicleName.contains("Model 3", ignoreCase = true) -> R.drawable.vehicle_model3_red
-                vehicleName.contains("Model Y", ignoreCase = true) -> R.drawable.vehicle_modely_white
-                else -> R.drawable.vehicle_unknown
-            }
             val accuracy = serviceState.lastWaypoint?.accuracy
             val (gpsLabel, gpsColor) = when {
                 accuracy == null || !accuracy.isFinite() || accuracy < 0f -> "No GPS fix" to mutedColor
@@ -714,107 +708,148 @@ private fun DriveTrackingTable(
             }
             val endColor = if (isDark) MaterialTheme.colorScheme.error else Color(0xFFB42328)
             Column(Modifier.fillMaxWidth()) {
-                Box {
-                    Image(
-                        painter = painterResource(artwork),
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        alignment = Alignment.BottomEnd,
-                        modifier = Modifier.matchParentSize()
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val speed = String.format(Locale.US, "%.0f", serviceState.currentSpeedMph)
+                    val mileage = String.format(Locale.US, "%.2f", serviceState.distanceMiles)
+                    val metricStyle = MaterialTheme.typography.titleMedium.copy(
+                        fontSize = 19.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"
                     )
-                    Canvas(Modifier.matchParentSize()) {
-                        val start = Offset(size.width * 0.29f, size.height * 0.42f)
-                        val end = Offset(size.width * 0.71f, size.height * 0.70f)
-                        drawRect(Brush.linearGradient(
-                            0f to cardColor,
-                            0.48f to cardColor.copy(alpha = if (isDark) 0.92f else 0.74f),
-                            1f to cardColor.copy(alpha = if (isDark) 0.20f else 0f),
-                            start = start,
-                            end = end
-                        ))
-                        if (isDark) {
-                            drawRect(Brush.verticalGradient(
-                                0f to cardColor.copy(alpha = 0.72f),
-                                1f to cardColor.copy(alpha = 0f),
-                                endY = size.height * 0.48f
-                            ))
-                        }
-                        drawRect(Brush.verticalGradient(
-                            0f to cardColor.copy(alpha = 0f),
-                            1f to cardColor,
-                            startY = size.height * 0.82f,
-                            endY = size.height
-                        ))
+                    val metricLabelStyle = MaterialTheme.typography.bodySmall.copy(
+                        fontSize = 11.sp, fontWeight = FontWeight.Medium
+                    )
+                    val unitStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 19.sp, fontWeight = FontWeight.Medium)
+                    val speedUnitStyle = metricStyle.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                    val mileageStyle = MaterialTheme.typography.displaySmall.copy(
+                        fontSize = 42.sp, lineHeight = 45.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"
+                    )
+                    val gpsStyle = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp)
+                    val measurer = rememberTextMeasurer()
+                    val density = LocalDensity.current
+                    fun textWidth(text: String, style: TextStyle) = with(density) {
+                        measurer.measure(text, style, softWrap = false).size.width.toDp()
                     }
-                    Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 14.dp)) {
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.Top,
-                            horizontalArrangement = Arrangement.spacedBy(7.dp)
-                        ) {
-                            ActiveDriveMetric(Icons.Outlined.Schedule, "Duration", formattedDuration, mutedColor,
-                                Modifier.weight(1f))
-                            Box(Modifier.padding(top = 3.dp).height(32.dp).width(1.dp).background(dividerColor))
-                            ActiveDriveMetric(
-                                Icons.Outlined.Speed, "Current speed",
-                                "${String.format(Locale.US, "%.0f", serviceState.currentSpeedMph)} mph",
-                                mutedColor, Modifier.weight(1.16f)
-                            )
-                            Row(
-                                modifier = Modifier.clip(CircleShape)
-                                    .background(cardColor.copy(alpha = 0.91f))
-                                    .background(gpsColor.copy(alpha = 0.13f))
-                                    .padding(horizontal = 7.dp, vertical = 5.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Box(Modifier.size(6.dp).clip(CircleShape).background(gpsColor))
-                                Text(gpsLabel, fontSize = 11.sp, fontWeight = FontWeight.Medium, color = gpsColor)
-                            }
-                        }
+                    val durationWidth = 27.dp + maxOf(
+                        textWidth("Duration", metricLabelStyle),
+                        textWidth("88:88", metricStyle),
+                        textWidth(formattedDuration, metricStyle)
+                    )
+                    val speedWidth = 27.dp + maxOf(
+                        textWidth("Live speed", metricLabelStyle),
+                        textWidth("888", metricStyle) + 3.dp + textWidth("mph", speedUnitStyle),
+                        textWidth(speed, metricStyle) + 3.dp + textWidth("mph", speedUnitStyle)
+                    )
+                    val gpsWidth = 24.dp + listOf("GPS strong", "GPS weak", "No GPS fix").maxOf { textWidth(it, gpsStyle) }
+                    val metricsWidth = durationWidth + speedWidth + 17.dp
+                    val availableWidth = maxWidth - 28.dp
+                    val gpsNeedsOwnRow = metricsWidth + gpsWidth + 8.dp > availableWidth
+                    val stackMetrics = metricsWidth > availableWidth
+                    val mileageWidth = (47.dp + textWidth(mileage, mileageStyle) + textWidth("mi", unitStyle))
+                        .coerceAtMost((availableWidth - 48.dp).coerceAtLeast(1.dp))
+                    val metricRightEdge = if (stackMetrics) maxOf(durationWidth, speedWidth) else metricsWidth
+                    val clearWidth = 24.dp + maxOf(mileageWidth, metricRightEdge.coerceAtMost(availableWidth))
 
-                        Row(
-                            Modifier.fillMaxWidth().heightIn(min = 127.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(Modifier.weight(1.3f)) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(
-                                        String.format(Locale.US, "%.2f", serviceState.distanceMiles),
-                                        modifier = Modifier.alignByBaseline().weight(1f, fill = false),
-                                        style = MaterialTheme.typography.displaySmall.copy(
-                                            fontSize = 44.sp,
-                                            lineHeight = 47.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            fontFeatureSettings = "tnum"
-                                        )
-                                    )
-                                    Text("mi", modifier = Modifier.alignByBaseline(), fontSize = 18.sp,
-                                        fontWeight = FontWeight.Medium, color = mutedColor)
-                                }
-                                Text("Live mileage", fontSize = 13.sp, color = mutedColor)
-                                val driveStatus = when {
-                                    serviceState.isRecoveryRequired -> "Drive interrupted"
-                                    serviceState.isPaused -> "Drive paused"
-                                    serviceState.isCandidate -> "Checking for driving"
-                                    else -> null
-                                }
-                                if (driveStatus != null) Text(driveStatus, fontSize = 11.sp, color = mutedColor)
-                            }
-                            if (onSelectVehicle != null) {
-                                Box(
-                                    Modifier.weight(1f).height(110.dp)
-                                        .semantics { contentDescription = "Vehicle: $vehicleName" }
-                                        .clickable(role = Role.Button, onClickLabel = "Select vehicle", onClick = onSelectVehicle)
+                    Box {
+                        IllustratedVehicleBackground(
+                            vehicleName = vehicleName,
+                            surface = cardColor,
+                            clearWidth = clearWidth,
+                            clearBottomInset = 36.dp,
+                            modifier = Modifier.matchParentSize(),
+                            fadeBottom = true
+                        )
+                        Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 14.dp)) {
+                            val accent = if (isDark) HighAccuracyGreen else Color(0xFF168354)
+                            val durationMetric: @Composable () -> Unit = {
+                                ActiveDriveMetric(
+                                    Icons.Outlined.Schedule, "Duration", formattedDuration,
+                                    metricStyle, metricLabelStyle, accent, mutedColor,
+                                    modifier = Modifier.width(durationWidth)
                                 )
-                            } else {
-                                Spacer(Modifier.weight(1f))
                             }
+                            val speedMetric: @Composable () -> Unit = {
+                                ActiveDriveMetric(
+                                    Icons.Outlined.Speed, "Live speed", speed,
+                                    metricStyle, metricLabelStyle, accent, mutedColor,
+                                    modifier = Modifier.width(speedWidth),
+                                    unit = "mph", unitStyle = speedUnitStyle
+                                )
+                            }
+                            if (gpsNeedsOwnRow) {
+                                Spacer(Modifier.height(with(density) {
+                                    measurer.measure(gpsLabel, gpsStyle).size.height.toDp()
+                                } + 14.dp))
+                            }
+                            if (stackMetrics) {
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    durationMetric()
+                                    speedMetric()
+                                }
+                            } else {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    durationMetric()
+                                    Box(Modifier.height(30.dp).width(1.dp).background(dividerColor))
+                                    speedMetric()
+                                }
+                            }
+
+                            Spacer(Modifier.height(18.dp))
+                            Row(
+                                Modifier.fillMaxWidth().heightIn(min = 99.dp),
+                                verticalAlignment = Alignment.Top
+                            ) {
+                                Column(Modifier.width(mileageWidth)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        RoadHighwayIcon(
+                                            modifier = Modifier.size(32.dp),
+                                            tint = if (isDark) mutedColor else Color(0xFF52677F)
+                                        )
+                                        Spacer(Modifier.width(9.dp))
+                                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            Text(mileage, modifier = Modifier.alignByBaseline().weight(1f, fill = false),
+                                                style = mileageStyle)
+                                            Text("mi", modifier = Modifier.alignByBaseline(), style = unitStyle, color = mutedColor)
+                                        }
+                                    }
+                                    Text("Live mileage", modifier = Modifier.padding(start = 41.dp), fontSize = 13.sp, color = mutedColor)
+                                    val driveStatus = when {
+                                        serviceState.isRecoveryRequired -> "Drive interrupted"
+                                        serviceState.isPaused -> "Drive paused"
+                                        serviceState.isCandidate -> "Checking for driving"
+                                        else -> null
+                                    }
+                                    if (driveStatus != null) {
+                                        Text(driveStatus, modifier = Modifier.padding(start = 41.dp), fontSize = 11.sp, color = mutedColor)
+                                    }
+                                }
+                                if (onSelectVehicle != null) {
+                                    Box(
+                                        Modifier.weight(1f).height(99.dp)
+                                            .semantics { contentDescription = "Vehicle: $vehicleName" }
+                                            .clickable(role = Role.Button, onClickLabel = "Select vehicle", onClick = onSelectVehicle)
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.height(12.dp))
+                        }
+                        Row(
+                            modifier = Modifier.align(Alignment.TopEnd).padding(top = 14.dp, end = 14.dp)
+                                .clip(CircleShape)
+                                .background(cardColor.copy(alpha = 0.93f))
+                                .background(gpsColor.copy(alpha = 0.11f))
+                                .padding(horizontal = 6.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Box(Modifier.size(6.dp).clip(CircleShape).background(gpsColor))
+                            Text(gpsLabel, style = gpsStyle, color = gpsColor)
                         }
                     }
                 }
                 Column(
-                    Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 12.dp),
+                    Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     HorizontalDivider(color = dividerColor.copy(alpha = 0.8f))
@@ -836,7 +871,7 @@ private fun DriveTrackingTable(
                             Icon(
                                 imageVector = if (serviceState.isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
                                 contentDescription = null,
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
@@ -861,7 +896,7 @@ private fun DriveTrackingTable(
                             Icon(
                                 imageVector = Icons.Default.Stop,
                                 contentDescription = null,
-                                modifier = Modifier.size(16.dp),
+                                modifier = Modifier.size(18.dp),
                                 tint = endColor
                             )
                             Spacer(modifier = Modifier.width(6.dp))
@@ -884,21 +919,24 @@ private fun ActiveDriveMetric(
     icon: ImageVector,
     label: String,
     value: String,
-    mutedColor: Color,
-    modifier: Modifier = Modifier
+    valueStyle: TextStyle,
+    labelStyle: TextStyle,
+    accent: Color,
+    muted: Color,
+    modifier: Modifier = Modifier,
+    unit: String? = null,
+    unitStyle: TextStyle = valueStyle
 ) {
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, contentDescription = null, tint = mutedColor, modifier = Modifier.size(18.dp))
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
         Column {
-            Text(label, fontSize = 11.sp, fontWeight = FontWeight.Medium, color = mutedColor)
-            Text(
-                value,
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontSize = 19.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    fontFeatureSettings = "tnum"
-                )
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(value, modifier = Modifier.alignByBaseline().weight(1f, fill = false), style = valueStyle)
+                if (unit != null) {
+                    Text(unit, modifier = Modifier.alignByBaseline(), style = unitStyle, color = muted)
+                }
+            }
+            Text(label, style = labelStyle, color = muted)
         }
     }
 }

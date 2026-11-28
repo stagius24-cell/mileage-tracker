@@ -8,7 +8,6 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -87,6 +86,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
+import com.businesstracker.mileage.ui.components.IllustratedVehicleBackground
+import com.businesstracker.mileage.ui.components.RoadHighwayIcon
 import com.businesstracker.mileage.ui.components.AppConfirmationDialog
 import com.businesstracker.mileage.ui.components.AppFloatingBottomSheet
 import androidx.compose.runtime.Composable
@@ -106,19 +107,13 @@ import androidx.compose.ui.draw.drawBehind
 import com.businesstracker.mileage.util.AddressUtil
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.foundation.Image
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.res.painterResource
 import com.businesstracker.mileage.R
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -394,14 +389,6 @@ fun TripDetailScreen(
                 border = BorderStroke(1.dp, dividerColor)
             ) {
                 BoxWithConstraints(Modifier.fillMaxWidth()) {
-                    val vehicleArtwork = when {
-                        tripVehicleName.contains("Model 3", ignoreCase = true) -> R.drawable.vehicle_model3_red
-                        tripVehicleName.contains("Model Y", ignoreCase = true) -> R.drawable.vehicle_modely_white
-                        else -> R.drawable.vehicle_unknown
-                    }
-                    val artworkFilter = remember {
-                        ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0.60f) })
-                    }
                     val mileage = String.format(Locale.US, "%.1f", trip.totalDistanceMiles)
                     val duration = "$durationMinutes min"
                     val deduction = "$${String.format(Locale.US, "%.2f", trip.calculatedDeduction)}"
@@ -429,31 +416,13 @@ fun TripDetailScreen(
                     ).coerceAtMost(informationLimit)
                     val clearWidth = 14.dp + textWidth + 10.dp
 
-                    Image(
-                        painter = painterResource(vehicleArtwork),
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        alignment = Alignment.BottomEnd,
-                        colorFilter = artworkFilter,
+                    IllustratedVehicleBackground(
+                        vehicleName = tripVehicleName,
+                        surface = cardBackground,
+                        clearWidth = clearWidth,
+                        clearBottomInset = 14.dp,
                         modifier = Modifier.matchParentSize()
                     )
-                    Canvas(Modifier.matchParentSize()) {
-                        // The gradient normal produces a boundary 42 degrees from vertical.
-                        val slope = 0.90f
-                        val fadeX = size.width * 0.36f / (1 + slope * slope)
-                        val start = Offset(maxOf(size.width * 0.47f, clearWidth.toPx()), size.height - 14.dp.toPx())
-                        drawRect(
-                            Brush.linearGradient(
-                                0f to cardBackground,
-                                0.18f to cardBackground.copy(alpha = 0.98f),
-                                0.44f to cardBackground.copy(alpha = 0.80f),
-                                0.72f to cardBackground.copy(alpha = 0.40f),
-                                1f to cardBackground.copy(alpha = 0f),
-                                start = start,
-                                end = start + Offset(fadeX, fadeX * slope)
-                            )
-                        )
-                    }
 
                     Column(Modifier.fillMaxWidth()) {
                         val (tagColor, tagIcon) = when {
@@ -1381,51 +1350,7 @@ private fun StatusValue(
     }
 }
 
-@Composable
-private fun RoadHighwayIcon(
-    modifier: Modifier = Modifier,
-    tint: Color = SlateNeutral
-) {
-    androidx.compose.foundation.Canvas(modifier = modifier) {
-        val w = size.width
-        val h = size.height
-        val stroke = 2.2.dp.toPx()
 
-        // Left lane border (angled /)
-        drawLine(
-            color = tint,
-            start = Offset(w * 0.40f, 0f),
-            end = Offset(w * 0.16f, h),
-            strokeWidth = stroke,
-            cap = androidx.compose.ui.graphics.StrokeCap.Round
-        )
-
-        // Right lane border (angled \)
-        drawLine(
-            color = tint,
-            start = Offset(w * 0.60f, 0f),
-            end = Offset(w * 0.84f, h),
-            strokeWidth = stroke,
-            cap = androidx.compose.ui.graphics.StrokeCap.Round
-        )
-
-        // Dashed center line (|)
-        drawLine(
-            color = tint,
-            start = Offset(w * 0.50f, h * 0.08f),
-            end = Offset(w * 0.50f, h * 0.40f),
-            strokeWidth = stroke,
-            cap = androidx.compose.ui.graphics.StrokeCap.Round
-        )
-        drawLine(
-            color = tint,
-            start = Offset(w * 0.50f, h * 0.60f),
-            end = Offset(w * 0.50f, h * 0.92f),
-            strokeWidth = stroke,
-            cap = androidx.compose.ui.graphics.StrokeCap.Round
-        )
-    }
-}
 
 @Composable
 private fun StackedCoinsIcon(
