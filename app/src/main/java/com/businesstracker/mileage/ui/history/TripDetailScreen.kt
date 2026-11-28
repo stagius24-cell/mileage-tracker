@@ -102,6 +102,7 @@ import androidx.compose.ui.draw.drawBehind
 import com.businesstracker.mileage.util.AddressUtil
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -378,179 +379,131 @@ fun TripDetailScreen(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Card A: Compact Trip Summary Card (2 rows)
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(18.dp),
                 color = cardBackground,
                 border = BorderStroke(1.dp, dividerColor)
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    // Row 1: Distance + inline Classification chip (left) | Circular Vehicle Button (right)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        val chipBg = when (trip.classification) {
-                            TripClassification.BUSINESS.value -> if (isDark) SucculentPrimary.copy(alpha = 0.16f) else Color(0xFFEDF5F0)
-                            TripClassification.PERSONAL.value -> if (isDark) Color(0xFF3B82F6).copy(alpha = 0.16f) else Color(0xFFEFF6FF)
-                            else -> if (isDark) Color(0xFFF59E0B).copy(alpha = 0.16f) else Color(0xFFFEF3C7)
-                        }
-                        val chipText = when (trip.classification) {
-                            TripClassification.BUSINESS.value -> emeraldAccent
-                            TripClassification.PERSONAL.value -> if (isDark) Color(0xFF93C5FD) else Color(0xFF2563EB)
-                            else -> if (isDark) Color(0xFFFCD34D) else Color(0xFFB45309)
-                        }
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = "Trip distance",
-                                fontSize = 12.sp,
-                                color = mutedText
+                Box {
+                    Box(Modifier.matchParentSize(), contentAlignment = Alignment.CenterEnd) {
+                        Image(
+                            painter = painterResource(R.drawable.trip_scenery),
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            alpha = if (isDark) 0.55f else 1f,
+                            modifier = Modifier.fillMaxWidth(0.48f).fillMaxHeight()
+                        )
+                    }
+                    Box(
+                        Modifier.matchParentSize().background(
+                            Brush.horizontalGradient(
+                                0f to cardBackground,
+                                0.49f to cardBackground,
+                                0.55f to cardBackground.copy(alpha = 0.92f),
+                                0.63f to cardBackground.copy(alpha = 0.58f),
+                                0.72f to cardBackground.copy(alpha = 0.20f),
+                                0.80f to cardBackground.copy(alpha = 0f)
                             )
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.Bottom,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
+                        )
+                    )
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            val chipBg = when (trip.classification) {
+                                TripClassification.BUSINESS.value -> if (isDark) SucculentPrimary.copy(alpha = 0.16f) else Color(0xFFEDF5F0)
+                                TripClassification.PERSONAL.value -> if (isDark) Color(0xFF3B82F6).copy(alpha = 0.16f) else Color(0xFFEFF6FF)
+                                else -> if (isDark) Color(0xFFF59E0B).copy(alpha = 0.16f) else Color(0xFFFEF3C7)
+                            }
+                            val chipText = when (trip.classification) {
+                                TripClassification.BUSINESS.value -> emeraldAccent
+                                TripClassification.PERSONAL.value -> if (isDark) Color(0xFF93C5FD) else Color(0xFF2563EB)
+                                else -> if (isDark) Color(0xFFFCD34D) else Color(0xFFB45309)
+                            }
+                            Column(Modifier.weight(3f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text("Trip distance", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = mutedText)
+                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text(
                                         text = String.format(Locale.US, "%.1f", trip.totalDistanceMiles),
+                                        modifier = Modifier.alignByBaseline().weight(1f, fill = false),
                                         style = MaterialTheme.typography.headlineMedium.copy(
-                                            fontSize = 28.sp,
+                                            fontSize = 34.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             fontFeatureSettings = "tnum"
                                         ),
                                         color = primaryText
                                     )
+                                    Text("mi", modifier = Modifier.alignByBaseline(), fontSize = 17.sp,
+                                        fontWeight = FontWeight.Medium, color = mutedText)
+                                }
+                                Surface(shape = CircleShape, color = chipBg) {
                                     Text(
-                                        text = "mi",
-                                        fontSize = 14.sp,
+                                        classificationLabel,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                        fontSize = 11.sp,
                                         fontWeight = FontWeight.Medium,
-                                        color = mutedText,
-                                        modifier = Modifier.padding(bottom = 4.dp)
-                                    )
-                                }
-                                Surface(
-                                    shape = RoundedCornerShape(7.dp),
-                                    color = chipBg,
-                                    modifier = Modifier.height(22.dp)
-                                ) {
-                                    Box(
-                                        contentAlignment = Alignment.Center,
-                                        modifier = Modifier.padding(horizontal = 9.dp)
-                                    ) {
-                                        Text(
-                                            text = classificationLabel,
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.Medium,
-                                            color = chipText
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        // Circular Vehicle Button (44dp, ContentScale.Fit) with lower-right chevron overlay
-                        val vehicleDrawable = when {
-                            tripVehicleName.contains("Model 3", ignoreCase = true) -> R.drawable.vehicle_tesla_model_3
-                            tripVehicleName.contains("Model Y", ignoreCase = true) -> R.drawable.vehicle_tesla_model_y
-                            else -> null
-                        }
-                        Box(
-                            modifier = Modifier
-                                .size(44.dp)
-                                .semantics { contentDescription = "Vehicle: $tripVehicleName" }
-                                .clickable { showVehiclePicker = true },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Surface(
-                                modifier = Modifier.size(44.dp),
-                                shape = CircleShape,
-                                color = if (vehicleDrawable != null) Color.White else if (isDark) MaterialTheme.colorScheme.surfaceVariant else Color(0xFFF8FAFC),
-                                border = BorderStroke(1.dp, dividerColor)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    if (vehicleDrawable != null) {
-                                        Image(
-                                            painter = painterResource(id = vehicleDrawable),
-                                            contentDescription = null,
-                                            contentScale = ContentScale.Fit,
-                                            modifier = Modifier
-                                                .fillMaxSize()
-                                                .padding(2.dp)
-                                        )
-                                    } else {
-                                        Icon(
-                                            imageVector = Icons.Outlined.DirectionsCar,
-                                            contentDescription = null,
-                                            tint = primaryText,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
-                                }
-                            }
-                            Surface(
-                                modifier = Modifier
-                                    .align(Alignment.BottomEnd)
-                                    .size(16.dp),
-                                shape = CircleShape,
-                                color = cardBackground,
-                                border = BorderStroke(1.dp, dividerColor)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.Default.KeyboardArrowDown,
-                                        contentDescription = null,
-                                        tint = mutedText,
-                                        modifier = Modifier.size(12.dp)
+                                        color = chipText
                                     )
                                 }
                             }
-                        }
-                    }
-
-                    // Row 2: Single subtle sage-green Duration | Deduction strip
-                    val sageBg = if (isDark) SucculentPrimary.copy(alpha = 0.10f) else Color(0xFFEDF5F0)
-                    val deductionPositive = trip.calculatedDeduction > 0.0
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        color = sageBg
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 10.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            CompactMetricCell(
-                                icon = Icons.Outlined.Schedule,
-                                iconTint = emeraldAccent,
-                                value = "$durationMinutes min",
-                                valueColor = primaryText,
-                                modifier = Modifier.weight(1f)
-                            )
+                            val vehicleArtwork = when {
+                                tripVehicleName.contains("Model 3", ignoreCase = true) -> R.drawable.trip_car_model_3
+                                tripVehicleName.contains("Model Y", ignoreCase = true) -> R.drawable.trip_car_model_y
+                                else -> R.drawable.trip_car_neutral
+                            }
                             Box(
+                                modifier = Modifier.weight(2f).heightIn(min = 56.dp)
+                                    .semantics { contentDescription = "Vehicle: $tripVehicleName" }
+                                    .clickable(role = Role.Button, onClickLabel = "Select vehicle") {
+                                        showVehiclePicker = true
+                                    },
+                                contentAlignment = Alignment.BottomEnd
+                            ) {
+                                Image(
+                                    painter = painterResource(vehicleArtwork),
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier.fillMaxWidth(0.68f).height(58.dp)
+                                )
+                            }
+                        }
+                        val sageBg = if (isDark) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.94f) else Color(0xFFE6F3EB).copy(alpha = 0.93f)
+                        val deductionPositive = trip.calculatedDeduction > 0.0
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            color = sageBg
+                        ) {
+                            Row(
                                 modifier = Modifier
-                                    .width(1.dp)
-                                    .height(18.dp)
-                                    .background(dividerColor.copy(alpha = 0.9f))
-                            )
-                            CompactMetricCell(
-                                icon = Icons.Outlined.AccountBalanceWallet,
-                                iconTint = emeraldAccent,
-                                value = "$${String.format(Locale.US, "%.2f", trip.calculatedDeduction)}",
-                                valueColor = if (deductionPositive) emeraldAccent else mutedText,
-                                modifier = Modifier.weight(1f)
-                            )
+                                    .fillMaxWidth()
+                                    .heightIn(min = 40.dp)
+                                    .padding(horizontal = 6.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                CompactMetricCell(
+                                    icon = Icons.Outlined.Schedule,
+                                    iconTint = emeraldAccent,
+                                    value = "$durationMinutes min",
+                                    valueColor = primaryText,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .width(1.dp)
+                                        .height(18.dp)
+                                        .background(dividerColor.copy(alpha = 0.9f))
+                                )
+                                CompactMetricCell(
+                                    icon = Icons.Outlined.AccountBalanceWallet,
+                                    iconTint = emeraldAccent,
+                                    value = "$${String.format(Locale.US, "%.2f", trip.calculatedDeduction)}",
+                                    valueColor = if (deductionPositive) emeraldAccent else mutedText,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
                         }
                     }
                 }
@@ -1086,19 +1039,18 @@ private fun CompactMetricCell(
             imageVector = icon,
             contentDescription = null,
             tint = iconTint,
-            modifier = Modifier.size(15.dp)
+            modifier = Modifier.size(18.dp)
         )
-        Spacer(modifier = Modifier.width(4.dp))
+        Spacer(modifier = Modifier.width(6.dp))
         Text(
             text = value,
             style = MaterialTheme.typography.titleMedium.copy(
-                fontSize = 15.sp,
+                fontSize = 17.sp,
                 fontWeight = FontWeight.SemiBold,
                 fontFeatureSettings = "tnum"
             ),
             color = valueColor,
-            maxLines = 1,
-            softWrap = false
+            maxLines = 2
         )
     }
 }

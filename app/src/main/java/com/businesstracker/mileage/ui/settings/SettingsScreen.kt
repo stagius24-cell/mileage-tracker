@@ -1966,6 +1966,11 @@ fun SettingsScreen(
         val recentUpdates = remember {
             listOf(
                 VersionEntry(
+                    version = "v1.0.263",
+                    summary = "Illustrated vehicle summary in Trip Details with a compact duration and deduction strip.",
+                    date = "Nov 28, 2026"
+                ),
+                VersionEntry(
                     version = "v1.0.262",
                     summary = "Clear auto-generated location names (Start Location, End Location, etc.) when opening Saved Location editor.",
                     date = "Nov 27, 2026"
