@@ -387,37 +387,33 @@ fun TripDetailScreen(
                 border = BorderStroke(1.dp, dividerColor)
             ) {
                 Box {
-                    Box(Modifier.matchParentSize(), contentAlignment = Alignment.CenterEnd) {
-                        Image(
-                            painter = painterResource(R.drawable.trip_scenery),
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            alignment = Alignment.BottomCenter,
-                            alpha = if (isDark) 0.55f else 1f,
-                            modifier = Modifier.fillMaxWidth(0.65f).fillMaxHeight()
-                        )
+                    val vehicleArtwork = when {
+                        tripVehicleName.contains("Model 3", ignoreCase = true) -> R.drawable.vehicle_model3_red
+                        tripVehicleName.contains("Model Y", ignoreCase = true) -> R.drawable.vehicle_modely_white
+                        else -> R.drawable.vehicle_unknown
                     }
-                    Canvas(Modifier.matchParentSize()) {
-                        // The fade boundary leans 25 degrees from vertical.
-                        val halfFadeWidth = size.width * 0.20f
-                        val halfFadeRise = halfFadeWidth * 0.4663f // tan(25°)
-                        val center = Offset(size.width * 0.62f, size.height / 2f)
-                        val fade = Offset(halfFadeWidth, halfFadeRise)
-                        drawRect(
-                            Brush.linearGradient(
-                                0f to cardBackground,
-                                0.20f to cardBackground.copy(alpha = 0.95f),
-                                0.48f to cardBackground.copy(alpha = 0.68f),
-                                0.76f to cardBackground.copy(alpha = 0.24f),
-                                1f to cardBackground.copy(alpha = 0f),
-                                start = center - fade,
-                                end = center + fade
+                    Image(
+                        painter = painterResource(vehicleArtwork),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        alignment = Alignment.BottomEnd,
+                        modifier = Modifier.matchParentSize()
+                    )
+                    if (isDark) {
+                        Box(
+                            Modifier.matchParentSize().background(
+                                Brush.horizontalGradient(
+                                    0f to cardBackground,
+                                    0.42f to cardBackground,
+                                    0.67f to cardBackground.copy(alpha = 0.22f),
+                                    1f to cardBackground.copy(alpha = 0.12f)
+                                )
                             )
                         )
                     }
                     Column(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
-                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         Row(
                             Modifier.fillMaxWidth().padding(horizontal = 14.dp),
@@ -460,26 +456,13 @@ fun TripDetailScreen(
                                     )
                                 }
                             }
-                            val vehicleArtwork = when {
-                                tripVehicleName.contains("Model 3", ignoreCase = true) -> R.drawable.trip_car_model_3
-                                tripVehicleName.contains("Model Y", ignoreCase = true) -> R.drawable.trip_car_model_y
-                                else -> R.drawable.trip_car_neutral
-                            }
                             Box(
-                                modifier = Modifier.weight(2f).heightIn(min = 48.dp)
+                                Modifier.weight(2f).height(48.dp)
                                     .semantics { contentDescription = "Vehicle: $tripVehicleName" }
                                     .clickable(role = Role.Button, onClickLabel = "Select vehicle") {
                                         showVehiclePicker = true
-                                    },
-                                contentAlignment = Alignment.BottomEnd
-                            ) {
-                                Image(
-                                    painter = painterResource(vehicleArtwork),
-                                    contentDescription = null,
-                                    contentScale = ContentScale.Fit,
-                                    modifier = Modifier.fillMaxWidth(0.68f).height(56.dp)
-                                )
-                            }
+                                    }
+                            )
                         }
                         val sageBg = if (isDark) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.94f) else Color(0xFFE6F3EB).copy(alpha = 0.95f)
                         val deductionPositive = trip.calculatedDeduction > 0.0
