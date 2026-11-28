@@ -1,5 +1,18 @@
 package com.businesstracker.mileage.ui.dashboard
 
+import com.businesstracker.mileage.R
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.material.icons.outlined.Speed
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 
@@ -45,8 +58,6 @@ import androidx.compose.material.icons.filled.GpsNotFixed
 import androidx.compose.material.icons.filled.LocalFlorist
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Undo
@@ -517,7 +528,6 @@ private fun DriveTrackingTable(
     val cardColor = if (isDark) MaterialTheme.colorScheme.surface else Color.White
     val dividerColor = if (isDark) MaterialTheme.colorScheme.outlineVariant else Color(0xFFE2E8F0)
     val mutedColor = if (isDark) MaterialTheme.colorScheme.onSurfaceVariant else Color(0xFF64748B)
-    val isHighAccuracy = (serviceState.lastWaypoint?.accuracy ?: 99f) <= 20f
     val isActiveOrRecovery = serviceState.isTracking || serviceState.isRecoveryRequired
 
     val formattedDuration = remember(serviceState.durationMillis) {
@@ -690,295 +700,205 @@ private fun DriveTrackingTable(
                 }
             }
         } else {
-            // Active Drive Tracking Card (Trackr minimalist style, no distracting animations)
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        val activeVehicleDrawable = when {
-                            serviceState.vehicleName?.contains("Model 3", ignoreCase = true) == true -> com.businesstracker.mileage.R.drawable.vehicle_tesla_model_3
-                            serviceState.vehicleName?.contains("Model Y", ignoreCase = true) == true -> com.businesstracker.mileage.R.drawable.vehicle_tesla_model_y
-                            else -> null
+            val vehicleName = serviceState.vehicleName ?: "Unknown vehicle"
+            val artwork = when {
+                vehicleName.contains("Model 3", ignoreCase = true) -> R.drawable.vehicle_model3_red
+                vehicleName.contains("Model Y", ignoreCase = true) -> R.drawable.vehicle_modely_white
+                else -> R.drawable.vehicle_unknown
+            }
+            val accuracy = serviceState.lastWaypoint?.accuracy
+            val (gpsLabel, gpsColor) = when {
+                accuracy == null || !accuracy.isFinite() || accuracy < 0f -> "No GPS fix" to mutedColor
+                accuracy <= 20f -> "GPS strong" to if (isDark) HighAccuracyGreen else Color(0xFF146B46)
+                else -> "GPS weak" to if (isDark) WeakGpsAmber else Color(0xFF925300)
+            }
+            val endColor = if (isDark) MaterialTheme.colorScheme.error else Color(0xFFB42328)
+            Column(Modifier.fillMaxWidth()) {
+                Box {
+                    Image(
+                        painter = painterResource(artwork),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        alignment = Alignment.BottomEnd,
+                        modifier = Modifier.matchParentSize()
+                    )
+                    Canvas(Modifier.matchParentSize()) {
+                        val start = Offset(size.width * 0.29f, size.height * 0.42f)
+                        val end = Offset(size.width * 0.71f, size.height * 0.70f)
+                        drawRect(Brush.linearGradient(
+                            0f to cardColor,
+                            0.48f to cardColor.copy(alpha = if (isDark) 0.92f else 0.74f),
+                            1f to cardColor.copy(alpha = if (isDark) 0.20f else 0f),
+                            start = start,
+                            end = end
+                        ))
+                        if (isDark) {
+                            drawRect(Brush.verticalGradient(
+                                0f to cardColor.copy(alpha = 0.72f),
+                                1f to cardColor.copy(alpha = 0f),
+                                endY = size.height * 0.48f
+                            ))
                         }
-                        Surface(
-                            onClick = { onSelectVehicle?.invoke() },
-                            enabled = onSelectVehicle != null,
-                            shape = CircleShape,
-                            color = if (activeVehicleDrawable != null) Color.White else SucculentPrimary.copy(alpha = 0.12f),
-                            border = BorderStroke(1.dp, dividerColor),
-                            modifier = Modifier.size(44.dp)
+                        drawRect(Brush.verticalGradient(
+                            0f to cardColor.copy(alpha = 0f),
+                            1f to cardColor,
+                            startY = size.height * 0.82f,
+                            endY = size.height
+                        ))
+                    }
+                    Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 14.dp)) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.Top,
+                            horizontalArrangement = Arrangement.spacedBy(7.dp)
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                if (activeVehicleDrawable != null) {
-                                    androidx.compose.foundation.Image(
-                                        painter = androidx.compose.ui.res.painterResource(id = activeVehicleDrawable),
-                                        contentDescription = "Vehicle: ${serviceState.vehicleName ?: "Unknown"}",
-                                        contentScale = androidx.compose.ui.layout.ContentScale.Fit,
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .padding(3.dp)
-                                    )
-                                } else {
-                                    Icon(
-                                        imageVector = Icons.Default.DirectionsCar,
-                                        contentDescription = null,
-                                        tint = SucculentPrimary,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
+                            ActiveDriveMetric(Icons.Outlined.Schedule, "Duration", formattedDuration, mutedColor,
+                                Modifier.weight(1f))
+                            Box(Modifier.padding(top = 3.dp).height(32.dp).width(1.dp).background(dividerColor))
+                            ActiveDriveMetric(
+                                Icons.Outlined.Speed, "Current speed",
+                                "${String.format(Locale.US, "%.0f", serviceState.currentSpeedMph)} mph",
+                                mutedColor, Modifier.weight(1.16f)
+                            )
+                            Row(
+                                modifier = Modifier.clip(CircleShape)
+                                    .background(cardColor.copy(alpha = 0.91f))
+                                    .background(gpsColor.copy(alpha = 0.13f))
+                                    .padding(horizontal = 7.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Box(Modifier.size(6.dp).clip(CircleShape).background(gpsColor))
+                                Text(gpsLabel, fontSize = 11.sp, fontWeight = FontWeight.Medium, color = gpsColor)
                             }
                         }
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = when {
+
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 127.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(Modifier.weight(1.3f)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(
+                                        String.format(Locale.US, "%.2f", serviceState.distanceMiles),
+                                        modifier = Modifier.alignByBaseline().weight(1f, fill = false),
+                                        style = MaterialTheme.typography.displaySmall.copy(
+                                            fontSize = 44.sp,
+                                            lineHeight = 47.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            fontFeatureSettings = "tnum"
+                                        )
+                                    )
+                                    Text("mi", modifier = Modifier.alignByBaseline(), fontSize = 18.sp,
+                                        fontWeight = FontWeight.Medium, color = mutedColor)
+                                }
+                                Text("Live mileage", fontSize = 13.sp, color = mutedColor)
+                                val driveStatus = when {
                                     serviceState.isRecoveryRequired -> "Drive interrupted"
                                     serviceState.isPaused -> "Drive paused"
                                     serviceState.isCandidate -> "Checking for driving"
-                                    else -> "Drive in progress"
-                                },
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            val vehicleLabel = serviceState.vehicleName ?: if (serviceState.ambiguousVehicleCount > 1) {
-                                "Select vehicle"
-                            } else {
-                                "Unknown vehicle"
+                                    else -> null
+                                }
+                                if (driveStatus != null) Text(driveStatus, fontSize = 11.sp, color = mutedColor)
                             }
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = if (onSelectVehicle != null) {
-                                    Modifier
-                                        .clip(RoundedCornerShape(6.dp))
-                                        .clickable(onClick = onSelectVehicle)
-                                } else Modifier
-                            ) {
-                                Text(
-                                    text = vehicleLabel,
-                                    fontSize = 13.sp,
-                                    color = if (serviceState.ambiguousVehicleCount > 1 && serviceState.vehicleName == null) {
-                                        SucculentPrimary
-                                    } else {
-                                        mutedColor
-                                    },
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                            if (onSelectVehicle != null) {
+                                Box(
+                                    Modifier.weight(1f).height(110.dp)
+                                        .semantics { contentDescription = "Vehicle: $vehicleName" }
+                                        .clickable(role = Role.Button, onClickLabel = "Select vehicle", onClick = onSelectVehicle)
                                 )
-                                if (serviceState.vehicleBluetoothConnected) {
-                                    Spacer(Modifier.width(5.dp))
-                                    Icon(
-                                        imageVector = Icons.Default.Bluetooth,
-                                        contentDescription = "Vehicle Bluetooth connected",
-                                        tint = SucculentPrimary,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                }
-                                if (onSelectVehicle != null) {
-                                    Spacer(Modifier.width(2.dp))
-                                    Icon(
-                                        imageVector = Icons.Default.ExpandMore,
-                                        contentDescription = "Select trip vehicle",
-                                        tint = mutedColor,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                }
+                            } else {
+                                Spacer(Modifier.weight(1f))
                             }
                         }
                     }
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(7.dp)
-                                .clip(CircleShape)
-                                .background(if (isHighAccuracy) HighAccuracyGreen else WeakGpsAmber)
-                        )
-                        Text(
-                            text = if (isHighAccuracy) "GPS strong" else "GPS weak",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = if (isHighAccuracy) HighAccuracyGreen else WeakGpsAmber
-                        )
-                    }
                 }
-
-                // Centered Primary Live Mileage (32sp Semibold, tabular numerals)
                 Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                    Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    HorizontalDivider(color = dividerColor.copy(alpha = 0.8f))
                     Row(
-                        verticalAlignment = Alignment.Bottom,
-                        horizontalArrangement = Arrangement.Center
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Text(
-                            text = String.format(Locale.US, "%.2f", serviceState.distanceMiles),
-                            style = MaterialTheme.typography.displayMedium.copy(
-                                fontSize = 32.sp,
+                        OutlinedButton(
+                            onClick = { if (serviceState.isPaused) onResume() else onPause() },
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, dividerColor),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = MaterialTheme.colorScheme.onSurface
+                            )
+                        ) {
+                            Icon(
+                                imageVector = if (serviceState.isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = if (serviceState.isPaused) "Resume" else "Pause",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+
+                        Button(
+                            onClick = onEnd,
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (isDark) SpeedRed.copy(alpha = 0.18f) else Color(0xFFFDECEC),
+                                contentColor = endColor
+                            ),
+                            elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Stop,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                                tint = endColor
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "End trip",
+                                fontSize = 14.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                fontFeatureSettings = "tnum"
-                            ),
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = "mi",
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = mutedColor,
-                            modifier = Modifier.padding(bottom = 5.dp)
-                        )
-                    }
-                    Text(
-                        text = "Live mileage",
-                        fontSize = 13.sp,
-                        color = mutedColor
-                    )
-                }
-
-                // Secondary Metrics: Duration and Current speed
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Schedule,
-                                contentDescription = null,
-                                tint = mutedColor,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Text(
-                                text = "Duration",
-                                fontSize = 12.sp,
-                                color = mutedColor
+                                color = endColor
                             )
                         }
-                        Text(
-                            text = formattedDuration,
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontSize = 17.sp,
-                                fontWeight = FontWeight.Bold,
-                                fontFeatureSettings = "tnum"
-                            ),
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Speed,
-                                contentDescription = null,
-                                tint = mutedColor,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Text(
-                                text = "Current speed",
-                                fontSize = 12.sp,
-                                color = mutedColor
-                            )
-                        }
-                        Text(
-                            text = "${String.format(Locale.US, "%.0f", serviceState.currentSpeedMph)} mph",
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontSize = 17.sp,
-                                fontWeight = FontWeight.Bold,
-                                fontFeatureSettings = "tnum"
-                            ),
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                }
-
-                HorizontalDivider(color = dividerColor.copy(alpha = 0.8f))
-
-                // Neutral Outlined Pause/Resume + Soft Red End Trip
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    OutlinedButton(
-                        onClick = { if (serviceState.isPaused) onResume() else onPause() },
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(44.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, dividerColor),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = MaterialTheme.colorScheme.onSurface
-                        )
-                    ) {
-                        Icon(
-                            imageVector = if (serviceState.isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = if (serviceState.isPaused) "Resume" else "Pause",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-
-                    Button(
-                        onClick = onEnd,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(44.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = if (isDark) SpeedRed.copy(alpha = 0.18f) else Color(0xFFFEF2F2),
-                            contentColor = SpeedRed
-                        ),
-                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Stop,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                            tint = SpeedRed
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = "End trip",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = SpeedRed
-                        )
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ActiveDriveMetric(
+    icon: ImageVector,
+    label: String,
+    value: String,
+    mutedColor: Color,
+    modifier: Modifier = Modifier
+) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, contentDescription = null, tint = mutedColor, modifier = Modifier.size(18.dp))
+        Column {
+            Text(label, fontSize = 11.sp, fontWeight = FontWeight.Medium, color = mutedColor)
+            Text(
+                value,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    fontFeatureSettings = "tnum"
+                )
+            )
         }
     }
 }
