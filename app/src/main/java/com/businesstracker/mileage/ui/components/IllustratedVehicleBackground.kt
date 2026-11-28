@@ -46,25 +46,33 @@ internal fun IllustratedVehicleBackground(
             modifier = Modifier.matchParentSize()
         )
         Canvas(Modifier.matchParentSize()) {
-            // The normal tilts the fade boundary 42 degrees from vertical.
-            val slope = 0.90f
-            val fadeX = size.width * 0.36f / (1 + slope * slope)
+            // Keep the diagonal transition in the space between the numbers and the car.
+            val slope = 0.40f
+            val fadeX = size.width * 0.23f / (1 + slope * slope)
             val start = Offset(
-                maxOf(size.width * 0.47f, clearWidth.toPx()),
+                maxOf(size.width * 0.38f, clearWidth.toPx()),
                 (size.height - clearBottomInset.toPx()).coerceAtLeast(0f)
             )
             drawRect(
                 Brush.linearGradient(
                     0f to surface,
-                    0.18f to surface.copy(alpha = 0.98f),
-                    0.44f to surface.copy(alpha = 0.80f),
-                    0.72f to surface.copy(alpha = 0.40f),
+                    0.30f to surface.copy(alpha = 0.68f),
+                    0.68f to surface.copy(alpha = 0.18f),
                     1f to surface.copy(alpha = 0f),
                     start = start,
                     end = start + Offset(fadeX, fadeX * slope)
                 )
             )
             if (fadeBottom) {
+                // Protect the live metric header without extending its wider mask over the car.
+                drawRect(
+                    Brush.verticalGradient(
+                        0f to surface.copy(alpha = 0.92f),
+                        0.30f to surface.copy(alpha = 0.78f),
+                        0.58f to surface.copy(alpha = 0f),
+                        endY = size.height
+                    )
+                )
                 drawRect(
                     Brush.verticalGradient(
                         colors = listOf(surface.copy(alpha = 0f), surface),

@@ -745,8 +745,7 @@ private fun DriveTrackingTable(
                     val stackMetrics = metricsWidth > availableWidth
                     val mileageWidth = (47.dp + textWidth(mileage, mileageStyle) + textWidth("mi", unitStyle))
                         .coerceAtMost((availableWidth - 48.dp).coerceAtLeast(1.dp))
-                    val metricRightEdge = if (stackMetrics) maxOf(durationWidth, speedWidth) else metricsWidth
-                    val clearWidth = 24.dp + maxOf(mileageWidth, metricRightEdge.coerceAtMost(availableWidth))
+                    val clearWidth = 18.dp + mileageWidth
 
                     Box {
                         IllustratedVehicleBackground(

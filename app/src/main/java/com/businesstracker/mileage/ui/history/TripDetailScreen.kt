@@ -407,14 +407,15 @@ fun TripDetailScreen(
                     val mileageWidth = textWidth(mileage, mileageStyle) + textWidth("mi", unitStyle) + 42.dp
                     val durationWidth = textWidth(duration, metricStyle) + 23.dp
                     val deductionWidth = textWidth(deduction, metricStyle) + 23.dp
-                    val metricsWidth = durationWidth + deductionWidth + 21.dp
+                    // Reserve space for per-child pixel rounding before deciding whether both values fit.
+                    val metricsWidth = durationWidth + deductionWidth + 25.dp
                     val informationLimit = (maxWidth - 62.dp).coerceAtLeast(1.dp)
                     val inlineMetrics = metricsWidth <= informationLimit
                     val textWidth = maxOf(
                         mileageWidth,
                         if (inlineMetrics) metricsWidth else maxOf(durationWidth, deductionWidth)
                     ).coerceAtMost(informationLimit)
-                    val clearWidth = 14.dp + textWidth + 10.dp
+                    val clearWidth = 14.dp + textWidth + 4.dp
 
                     IllustratedVehicleBackground(
                         vehicleName = tripVehicleName,
@@ -459,13 +460,13 @@ fun TripDetailScreen(
                                 }
                             }
                             val durationMetric: @Composable () -> Unit = {
-                                CompactMetricCell(Icons.Outlined.Schedule, emeraldAccent, duration, primaryText, metricStyle, "Duration")
+                                CompactMetricCell(Icons.Outlined.Schedule, emeraldAccent, duration, primaryText, metricStyle, "Duration", wrapValue = durationWidth > informationLimit)
                             }
                             val deductionMetric: @Composable () -> Unit = {
                                 CompactMetricCell(
                                     Icons.Outlined.AccountBalanceWallet, emeraldAccent, deduction,
                                     if (trip.calculatedDeduction > 0.0) emeraldAccent else mutedText,
-                                    metricStyle, "Estimated deduction"
+                                    metricStyle, "Estimated deduction", wrapValue = deductionWidth > informationLimit
                                 )
                             }
                             if (inlineMetrics) {
@@ -473,9 +474,9 @@ fun TripDetailScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
-                                    durationMetric()
+                                    Box(Modifier.width(durationWidth + 1.dp)) { durationMetric() }
                                     Box(Modifier.width(1.dp).height(20.dp).background(dividerColor))
-                                    deductionMetric()
+                                    Box(Modifier.width(deductionWidth + 1.dp)) { deductionMetric() }
                                 }
                             } else {
                                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -1017,7 +1018,8 @@ private fun CompactMetricCell(
     value: String,
     valueColor: Color,
     style: TextStyle,
-    label: String
+    label: String,
+    wrapValue: Boolean
 ) {
     Row(
         modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = label },
@@ -1025,7 +1027,7 @@ private fun CompactMetricCell(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(18.dp))
-        Text(value, style = style, color = valueColor)
+        Text(value, style = style, color = valueColor, softWrap = wrapValue)
     }
 }
 
