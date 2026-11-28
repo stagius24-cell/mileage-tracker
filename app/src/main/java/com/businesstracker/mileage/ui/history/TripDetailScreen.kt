@@ -108,12 +108,15 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.Image
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.res.painterResource
 import com.businesstracker.mileage.R
@@ -390,130 +393,138 @@ fun TripDetailScreen(
                 color = cardBackground,
                 border = BorderStroke(1.dp, dividerColor)
             ) {
-                Box {
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
                     val vehicleArtwork = when {
                         tripVehicleName.contains("Model 3", ignoreCase = true) -> R.drawable.vehicle_model3_red
                         tripVehicleName.contains("Model Y", ignoreCase = true) -> R.drawable.vehicle_modely_white
                         else -> R.drawable.vehicle_unknown
                     }
+                    val artworkFilter = remember {
+                        ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0.60f) })
+                    }
+                    val mileage = String.format(Locale.US, "%.1f", trip.totalDistanceMiles)
+                    val duration = "$durationMinutes min"
+                    val deduction = "$${String.format(Locale.US, "%.2f", trip.calculatedDeduction)}"
+                    val mileageStyle = MaterialTheme.typography.headlineLarge.copy(
+                        fontSize = 38.sp, lineHeight = 41.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"
+                    )
+                    val unitStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 19.sp, fontWeight = FontWeight.Medium)
+                    val metricStyle = MaterialTheme.typography.titleMedium.copy(
+                        fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"
+                    )
+                    val textMeasurer = rememberTextMeasurer()
+                    val density = LocalDensity.current
+                    fun textWidth(text: String, style: TextStyle) = with(density) {
+                        textMeasurer.measure(text, style, softWrap = false).size.width.toDp()
+                    }
+                    val mileageWidth = textWidth(mileage, mileageStyle) + textWidth("mi", unitStyle) + 42.dp
+                    val durationWidth = textWidth(duration, metricStyle) + 23.dp
+                    val deductionWidth = textWidth(deduction, metricStyle) + 23.dp
+                    val metricsWidth = durationWidth + deductionWidth + 21.dp
+                    val informationLimit = (maxWidth - 62.dp).coerceAtLeast(1.dp)
+                    val inlineMetrics = metricsWidth <= informationLimit
+                    val textWidth = maxOf(
+                        mileageWidth,
+                        if (inlineMetrics) metricsWidth else maxOf(durationWidth, deductionWidth)
+                    ).coerceAtMost(informationLimit)
+                    val clearWidth = 14.dp + textWidth + 10.dp
+
                     Image(
                         painter = painterResource(vehicleArtwork),
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         alignment = Alignment.BottomEnd,
+                        colorFilter = artworkFilter,
                         modifier = Modifier.matchParentSize()
                     )
                     Canvas(Modifier.matchParentSize()) {
+                        // The gradient normal produces a boundary 42 degrees from vertical.
+                        val slope = 0.90f
+                        val fadeX = size.width * 0.36f / (1 + slope * slope)
+                        val start = Offset(maxOf(size.width * 0.47f, clearWidth.toPx()), size.height - 14.dp.toPx())
                         drawRect(
                             Brush.linearGradient(
                                 0f to cardBackground,
-                                0.35f to cardBackground.copy(alpha = 0.94f),
-                                1f to cardBackground.copy(alpha = if (isDark) 0.14f else 0f),
-                                start = Offset(size.width * 0.31f, size.height * 0.35f),
-                                end = Offset(size.width * 0.62f, size.height * 0.63f)
+                                0.18f to cardBackground.copy(alpha = 0.98f),
+                                0.44f to cardBackground.copy(alpha = 0.80f),
+                                0.72f to cardBackground.copy(alpha = 0.40f),
+                                1f to cardBackground.copy(alpha = 0f),
+                                start = start,
+                                end = start + Offset(fadeX, fadeX * slope)
                             )
                         )
                     }
-                    Column(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        Box {
-                            Column(Modifier.fillMaxWidth(0.60f)) {
-                                val (tagColor, tagIcon) = when {
-                                    isBusiness -> Color(0xFF168354) to Icons.Outlined.BusinessCenter
-                                    isPersonal -> Color(0xFF347CC0) to Icons.Outlined.PersonOutline
-                                    else -> Color(0xFF536275) to Icons.Outlined.HelpOutline
-                                }
-                                Row(
-                                    modifier = Modifier
-                                        .background(tagColor, RoundedCornerShape(topEnd = 14.dp, bottomEnd = 14.dp))
-                                        .heightIn(min = 28.dp)
-                                        .padding(horizontal = 12.dp, vertical = 3.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Icon(tagIcon, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
-                                    Text(classificationLabel, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
-                                }
-                                Row(
-                                    modifier = Modifier.padding(start = 14.dp, top = 2.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Text(
-                                        text = String.format(Locale.US, "%.1f", trip.totalDistanceMiles),
-                                        modifier = Modifier.alignByBaseline().weight(1f, fill = false),
-                                        style = MaterialTheme.typography.headlineMedium.copy(
-                                            fontSize = 34.sp,
-                                            lineHeight = 36.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            fontFeatureSettings = "tnum"
-                                        ),
-                                        color = primaryText
-                                    )
-                                    Text("mi", modifier = Modifier.alignByBaseline(), fontSize = 17.sp,
-                                        fontWeight = FontWeight.Medium, color = mutedText)
+
+                    Column(Modifier.fillMaxWidth()) {
+                        val (tagColor, tagIcon) = when {
+                            isBusiness -> Color(0xFF168354) to Icons.Outlined.BusinessCenter
+                            isPersonal -> Color(0xFF087DB5) to Icons.Outlined.PersonOutline
+                            else -> Color(0xFF536275) to Icons.Outlined.HelpOutline
+                        }
+                        Row(
+                            modifier = Modifier
+                                .background(tagColor, RoundedCornerShape(bottomEnd = 15.dp))
+                                .heightIn(min = 28.dp)
+                                .padding(horizontal = 14.dp, vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(tagIcon, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                            Text(classificationLabel, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+                        }
+                        Column(
+                            modifier = Modifier.width(14.dp + textWidth)
+                                .padding(start = 14.dp, top = 10.dp, bottom = 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(9.dp)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                RoadHighwayIcon(
+                                    modifier = Modifier.size(30.dp),
+                                    tint = if (isDark) mutedText else Color(0xFF52677F)
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(mileage, modifier = Modifier.alignByBaseline().weight(1f, fill = false),
+                                        style = mileageStyle, color = primaryText)
+                                    Text("mi", modifier = Modifier.alignByBaseline(), style = unitStyle, color = mutedText)
                                 }
                             }
-                            Box(Modifier.matchParentSize(), contentAlignment = Alignment.CenterEnd) {
-                                Box(
-                                    Modifier.fillMaxWidth(0.40f).fillMaxHeight()
-                                        .semantics { contentDescription = "Vehicle: $tripVehicleName" }
-                                        .clickable(role = Role.Button, onClickLabel = "Select vehicle") {
-                                            showVehiclePicker = true
-                                        }
+                            val durationMetric: @Composable () -> Unit = {
+                                CompactMetricCell(Icons.Outlined.Schedule, emeraldAccent, duration, primaryText, metricStyle, "Duration")
+                            }
+                            val deductionMetric: @Composable () -> Unit = {
+                                CompactMetricCell(
+                                    Icons.Outlined.AccountBalanceWallet, emeraldAccent, deduction,
+                                    if (trip.calculatedDeduction > 0.0) emeraldAccent else mutedText,
+                                    metricStyle, "Estimated deduction"
                                 )
                             }
-                        }
-                        val sageBg = if (isDark) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.94f)
-                            else Color(0xFFEDF5F0).copy(alpha = 0.94f)
-                        val durationText = "$durationMinutes min"
-                        val deductionText = "$${String.format(Locale.US, "%.2f", trip.calculatedDeduction)}"
-                        val metricStyle = MaterialTheme.typography.titleMedium.copy(
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            fontFeatureSettings = "tnum"
-                        )
-                        val textMeasurer = rememberTextMeasurer()
-                        val widerValuePx = maxOf(
-                            textMeasurer.measure(durationText, metricStyle, softWrap = false).size.width,
-                            textMeasurer.measure(deductionText, metricStyle, softWrap = false).size.width
-                        )
-                        val minStripWidth = with(LocalDensity.current) { widerValuePx.toDp() * 2 } + 69.dp
-                        BoxWithConstraints(
-                            modifier = Modifier.fillMaxWidth().padding(start = 11.dp, end = 11.dp)
-                        ) {
-                            Surface(
-                                modifier = Modifier.width(maxOf(maxWidth * 0.77f, minStripWidth).coerceAtMost(maxWidth)),
-                                shape = RoundedCornerShape(12.dp),
-                                color = sageBg
-                            ) {
+                            if (inlineMetrics) {
                                 Row(
-                                    modifier = Modifier.fillMaxWidth().heightIn(min = 38.dp)
-                                        .padding(horizontal = 6.dp, vertical = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
-                                    CompactMetricCell(
-                                        icon = Icons.Outlined.Schedule,
-                                        iconTint = emeraldAccent,
-                                        value = durationText,
-                                        valueColor = primaryText,
-                                        style = metricStyle,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    Box(Modifier.width(1.dp).height(18.dp).background(dividerColor))
-                                    CompactMetricCell(
-                                        icon = Icons.Outlined.AccountBalanceWallet,
-                                        iconTint = emeraldAccent,
-                                        value = deductionText,
-                                        valueColor = if (trip.calculatedDeduction > 0.0) emeraldAccent else mutedText,
-                                        style = metricStyle,
-                                        modifier = Modifier.weight(1f)
-                                    )
+                                    durationMetric()
+                                    Box(Modifier.width(1.dp).height(20.dp).background(dividerColor))
+                                    deductionMetric()
+                                }
+                            } else {
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    durationMetric()
+                                    deductionMetric()
                                 }
                             }
                         }
                     }
+                    Box(
+                        Modifier.align(Alignment.CenterEnd)
+                            .width((maxWidth - 14.dp - textWidth).coerceIn(1.dp, maxWidth * 0.40f))
+                            .height(64.dp)
+                            .semantics { contentDescription = "Vehicle: $tripVehicleName" }
+                            .clickable(role = Role.Button, onClickLabel = "Select vehicle") {
+                                showVehiclePicker = true
+                            }
+                    )
                 }
             }
             // Smart Auto-Classified Indicator or Smart Suggestion Card
@@ -1036,26 +1047,16 @@ private fun CompactMetricCell(
     iconTint: Color,
     value: String,
     valueColor: Color,
-    style: androidx.compose.ui.text.TextStyle,
-    modifier: Modifier = Modifier
+    style: TextStyle,
+    label: String
 ) {
     Row(
-        modifier = modifier.padding(horizontal = 2.dp),
-        horizontalArrangement = Arrangement.Center,
+        modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = label },
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = iconTint,
-            modifier = Modifier.size(18.dp)
-        )
-        Spacer(modifier = Modifier.width(6.dp))
-        Text(
-            text = value,
-            style = style,
-            color = valueColor
-        )
+        Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(18.dp))
+        Text(value, style = style, color = valueColor)
     }
 }
 
