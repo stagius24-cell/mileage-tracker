@@ -387,11 +387,6 @@ fun TripDetailScreen(
                 border = BorderStroke(1.dp, dividerColor)
             ) {
                 Box {
-                    Column(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 7.dp),
-                        verticalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        Box {
                     Box(Modifier.matchParentSize(), contentAlignment = Alignment.CenterEnd) {
                         Image(
                             painter = painterResource(R.drawable.trip_scenery),
@@ -420,6 +415,10 @@ fun TripDetailScreen(
                             )
                         )
                     }
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
                         Row(
                             Modifier.fillMaxWidth().padding(horizontal = 14.dp),
                             verticalAlignment = Alignment.Bottom
@@ -478,10 +477,9 @@ fun TripDetailScreen(
                                     painter = painterResource(vehicleArtwork),
                                     contentDescription = null,
                                     contentScale = ContentScale.Fit,
-                                    modifier = Modifier.fillMaxWidth(0.68f).height(56.dp).align(Alignment.BottomEnd)
+                                    modifier = Modifier.fillMaxWidth(0.68f).height(56.dp)
                                 )
                             }
-                        }
                         }
                         val sageBg = if (isDark) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.94f) else Color(0xFFE6F3EB).copy(alpha = 0.95f)
                         val deductionPositive = trip.calculatedDeduction > 0.0
