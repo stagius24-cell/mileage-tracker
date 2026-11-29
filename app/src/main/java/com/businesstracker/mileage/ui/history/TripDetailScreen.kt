@@ -387,10 +387,7 @@ fun TripDetailScreen(
                 border = BorderStroke(1.dp, dividerColor)
             ) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     // Row 1: Distance + inline Classification chip (left) | Circular Vehicle Button (right)
                     Row(
@@ -442,7 +439,7 @@ fun TripDetailScreen(
                             alpha = 0.85f,
                             modifier = Modifier
                                 .fillMaxHeight()
-                                .fillMaxWidth(0.62f)
+                                .fillMaxWidth(0.75f)
                                 .align(Alignment.CenterEnd)
                                 .clickable { showVehiclePicker = true }
                         )
@@ -454,8 +451,8 @@ fun TripDetailScreen(
                                 .background(
                                     Brush.horizontalGradient(
                                         0.0f to cardBackground,
-                                        0.48f to cardBackground,
-                                        0.76f to cardBackground.copy(alpha = 0f),
+                                        0.40f to cardBackground,
+                                        0.68f to cardBackground.copy(alpha = 0f),
                                         1.0f to Color.Transparent
                                     )
                                 )
@@ -559,42 +556,6 @@ fun TripDetailScreen(
                     }
                     }
 
-                    // Row 2: Single subtle sage-green Duration | Deduction strip
-                    val sageBg = if (isDark) SucculentPrimary.copy(alpha = 0.10f) else Color(0xFFEDF5F0)
-                    val deductionPositive = trip.calculatedDeduction > 0.0
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        color = sageBg
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 10.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            CompactMetricCell(
-                                icon = Icons.Outlined.Schedule,
-                                iconTint = emeraldAccent,
-                                value = "$durationMinutes min",
-                                valueColor = primaryText,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .width(1.dp)
-                                    .height(18.dp)
-                                    .background(dividerColor.copy(alpha = 0.9f))
-                            )
-                            CompactMetricCell(
-                                icon = Icons.Outlined.AccountBalanceWallet,
-                                iconTint = emeraldAccent,
-                                value = "$${String.format(Locale.US, "%.2f", trip.calculatedDeduction)}",
-                                valueColor = if (deductionPositive) emeraldAccent else mutedText,
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
                 }
             }
             // Smart Auto-Classified Indicator or Smart Suggestion Card
