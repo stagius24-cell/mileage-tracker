@@ -1966,6 +1966,11 @@ fun SettingsScreen(
         val recentUpdates = remember {
             listOf(
                 VersionEntry(
+                    version = "v1.0.279",
+                    summary = "Keep active drive Duration on 1 line, remove Live mileage label, and shorten active tracking card height.",
+                    date = "Nov 28, 2026"
+                ),
+                VersionEntry(
                     version = "v1.0.278",
                     summary = "Match active tracking card vehicle banner placement, diagonal gradient cut-off, and mute level to Trip Details.",
                     date = "Nov 28, 2026"

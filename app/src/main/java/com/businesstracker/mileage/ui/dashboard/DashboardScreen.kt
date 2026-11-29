@@ -712,13 +712,13 @@ private fun DriveTrackingTable(
                     val speed = String.format(Locale.US, "%.0f", serviceState.currentSpeedMph)
                     val mileage = String.format(Locale.US, "%.2f", serviceState.distanceMiles)
                     val metricStyle = MaterialTheme.typography.titleMedium.copy(
-                        fontSize = 19.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"
+                        fontSize = 16.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"
                     )
                     val metricLabelStyle = MaterialTheme.typography.bodySmall.copy(
                         fontSize = 11.sp, fontWeight = FontWeight.Medium
                     )
                     val unitStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 19.sp, fontWeight = FontWeight.Medium)
-                    val speedUnitStyle = metricStyle.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                    val speedUnitStyle = metricStyle.copy(fontSize = 13.sp, fontWeight = FontWeight.Medium)
                     val mileageStyle = MaterialTheme.typography.displaySmall.copy(
                         fontSize = 42.sp, lineHeight = 45.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"
                     )
@@ -793,9 +793,9 @@ private fun DriveTrackingTable(
                                 }
                             }
 
-                            Spacer(Modifier.height(18.dp))
+                            Spacer(Modifier.height(10.dp))
                             Row(
-                                Modifier.fillMaxWidth().heightIn(min = 99.dp),
+                                Modifier.fillMaxWidth().heightIn(min = 68.dp),
                                 verticalAlignment = Alignment.Top
                             ) {
                                 Column(Modifier.width(mileageWidth)) {
@@ -811,7 +811,6 @@ private fun DriveTrackingTable(
                                             Text("mi", modifier = Modifier.alignByBaseline(), style = unitStyle, color = mutedColor)
                                         }
                                     }
-                                    Text("Live mileage", modifier = Modifier.padding(start = 41.dp), fontSize = 13.sp, color = mutedColor)
                                     val driveStatus = when {
                                         serviceState.isRecoveryRequired -> "Drive interrupted"
                                         serviceState.isPaused -> "Drive paused"
@@ -824,13 +823,13 @@ private fun DriveTrackingTable(
                                 }
                                 if (onSelectVehicle != null) {
                                     Box(
-                                        Modifier.weight(1f).height(99.dp)
+                                        Modifier.weight(1f).height(68.dp)
                                             .semantics { contentDescription = "Vehicle: $vehicleName" }
                                             .clickable(role = Role.Button, onClickLabel = "Select vehicle", onClick = onSelectVehicle)
                                     )
                                 }
                             }
-                            Spacer(Modifier.height(12.dp))
+                            Spacer(Modifier.height(8.dp))
                         }
                         Row(
                             modifier = Modifier.align(Alignment.TopEnd).padding(top = 14.dp, end = 14.dp)
