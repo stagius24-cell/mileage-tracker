@@ -14,9 +14,9 @@ android {
         applicationId = "com.businesstracker.mileage"
         minSdk = 26
         targetSdk = 35
-        versionCode = 283
-        versionName = "1.0.283"
-        buildConfigField("String", "VERSION_UPDATE_NOTE", "\"Add clock based start and end time pickers.\"")
+        versionCode = 284
+        versionName = "1.0.284"
+        buildConfigField("String", "VERSION_UPDATE_NOTE", "\"Combine manual trip date and times in one compact picker.\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

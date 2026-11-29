@@ -37,7 +37,6 @@ internal fun ManualTripDialog(
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var picker by remember { mutableStateOf<String?>(null) }
-    val dateState = rememberDatePickerState(initialSelectedDateMillis = LocalDate.parse(date).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
     AppFloatingBottomSheet(
         onDismissRequest = onDismiss, isDismissible = !saving,
         title = "Add trip"
@@ -78,27 +77,16 @@ internal fun ManualTripDialog(
             }) { Text(if (saving) "Saving…" else "Save trip") }
             }
     }
-    if (picker == "startTime" || picker == "endTime") {
-        val editingStart = picker == "startTime"
-        key(picker) {
-            ManualTripTimePicker(
-                title = if (editingStart) "Start time" else "End time",
-                initialTime = LocalTime.parse(if (editingStart) start else end),
-                onDismiss = { picker = null },
-                onConfirm = { time ->
-                    if (editingStart) start = time.toString() else end = time.toString()
-                    error = null
-                    picker = null
-                }
-            )
-        }
-    }
-    if (picker == "date") AppFloatingBottomSheet(onDismissRequest = { picker = null }, title = "Trip date") {
-        DatePicker(state = dateState, showModeToggle = false, title = null, headline = null)
-        Button(onClick = {
-            dateState.selectedDateMillis?.let { date = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate().toString() }
-            picker = null
-        }, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)) { Text("Use date") }
+    if (picker in listOf("date", "startTime", "endTime")) {
+        ManualTripSchedulePicker(
+            initialDate = LocalDate.parse(date), initialStart = LocalTime.parse(start),
+            initialEnd = LocalTime.parse(end), initialTab = picker!!,
+            onDismiss = { picker = null },
+            onConfirm = { day, from, to ->
+                date = day.toString(); start = from.toString(); end = to.toString()
+                error = null; picker = null
+            }
+        )
     }
     if (picker == "origin" || picker == "destination") AppFloatingBottomSheet(
         onDismissRequest = { picker = null }, title = "Saved locations"
@@ -132,37 +120,58 @@ private fun ManualPickerRow(label: String, value: String, onClick: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ManualTripTimePicker(
-    title: String,
-    initialTime: LocalTime,
+private fun ManualTripSchedulePicker(
+    initialDate: LocalDate,
+    initialStart: LocalTime,
+    initialEnd: LocalTime,
+    initialTab: String,
     onDismiss: () -> Unit,
-    onConfirm: (LocalTime) -> Unit
+    onConfirm: (LocalDate, LocalTime, LocalTime) -> Unit
 ) {
     val use24Hour = android.text.format.DateFormat.is24HourFormat(LocalContext.current)
-    val timeState = rememberTimePickerState(
-        initialHour = initialTime.hour,
-        initialMinute = initialTime.minute,
-        is24Hour = use24Hour
-    )
+    val format = java.time.format.DateTimeFormatter.ofPattern(if (use24Hour) "HH:mm" else "h:mm a")
+    val dateState = rememberDatePickerState(initialSelectedDateMillis = initialDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
+    val startState = rememberTimePickerState(initialHour = initialStart.hour, initialMinute = initialStart.minute, is24Hour = use24Hour)
+    val endState = rememberTimePickerState(initialHour = initialEnd.hour, initialMinute = initialEnd.minute, is24Hour = use24Hour)
+    var tab by rememberSaveable { mutableStateOf(initialTab) }
     var keyboardMode by rememberSaveable { mutableStateOf(false) }
-    AppFloatingBottomSheet(onDismissRequest = onDismiss, title = title) {
-        Column(
-            Modifier.fillMaxWidth().weight(1f, fill = false)
-                .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            if (keyboardMode) TimeInput(state = timeState) else TimePicker(state = timeState)
-            TextButton(onClick = { keyboardMode = !keyboardMode }) {
-                Text(if (keyboardMode) "Use clock" else "Use keyboard")
+    var validation by remember { mutableStateOf<String?>(null) }
+    val day = dateState.selectedDateMillis?.let { Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
+    val from = LocalTime.of(startState.hour, startState.minute)
+    val to = LocalTime.of(endState.hour, endState.minute)
+    AppFloatingBottomSheet(onDismissRequest = onDismiss, title = "Date & time") {
+        Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("date" to (day?.format(java.time.format.DateTimeFormatter.ofPattern("MMM d")) ?: "Date"),
+                    "startTime" to from.format(format), "endTime" to to.format(format)).forEachIndexed { index, (id, value) ->
+                    Surface(onClick = { tab = id }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp),
+                        color = if (tab == id) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)) {
+                        Column(Modifier.padding(horizontal = 10.dp, vertical = 10.dp)) {
+                            Text(listOf("Date", "Start", "End")[index], style = MaterialTheme.typography.labelSmall)
+                            Text(value, style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
+                }
             }
+            Spacer(Modifier.height(12.dp))
+            if (tab == "date") DatePicker(state = dateState, title = null, headline = null, showModeToggle = false)
+            else {
+                val state = if (tab == "startTime") startState else endState
+                key(tab, keyboardMode) {
+                    if (keyboardMode) TimeInput(state = state) else TimePicker(state = state)
+                }
+                TextButton(onClick = { keyboardMode = !keyboardMode }) { Text(if (keyboardMode) "Use clock" else "Use keyboard") }
+            }
+            validation?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 20.dp)) }
         }
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)
-        ) {
+        HorizontalDivider(Modifier.padding(vertical = 8.dp))
+        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) {
             TextButton(onClick = onDismiss) { Text("Cancel") }
-            Button(onClick = { onConfirm(LocalTime.of(timeState.hour, timeState.minute)) },
-                shape = RoundedCornerShape(12.dp)) { Text("Use time") }
+            Button(onClick = {
+                if (day == null) validation = "Select a date."
+                else if (to <= from) validation = "End time must be after start time on the same day."
+                else onConfirm(day, from, to)
+            }, shape = RoundedCornerShape(12.dp)) { Text("Apply") }
         }
     }
 }
