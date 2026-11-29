@@ -104,6 +104,8 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.Image
@@ -425,37 +427,48 @@ fun TripDetailScreen(
                     val bannerDurationText = "$durationMinutes min"
                     val bannerDeduction = if (trip.classification == "BUSINESS") trip.totalDistanceMiles * 0.70 else 0.0
 
+                    val mutedImageFilter = remember {
+                        ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0.62f) })
+                    }
+
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(144.dp)
+                            .height(116.dp)
                             .clip(RoundedCornerShape(20.dp))
                     ) {
-                        // Right-aligned muted scenic vehicle banner
+                        // Right-aligned full 2:1 muted scenic vehicle banner (ContentScale.FillHeight shows full car)
                         Image(
                             painter = painterResource(id = bannerDrawable),
                             contentDescription = "Vehicle: $tripVehicleName",
-                            contentScale = ContentScale.Crop,
-                            alpha = 0.85f,
+                            contentScale = ContentScale.FillHeight,
+                            alignment = Alignment.CenterEnd,
+                            alpha = 0.72f,
+                            colorFilter = mutedImageFilter,
                             modifier = Modifier
                                 .fillMaxHeight()
-                                .fillMaxWidth(0.75f)
                                 .align(Alignment.CenterEnd)
                                 .clickable { showVehiclePicker = true }
                         )
 
-                        // Smooth gradient fade moved right so text & metrics stay on pure cardBackground
+                        // Wide, smooth diagonal gradient cut-off so text & metrics stay cleanly readable
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .background(
-                                    Brush.horizontalGradient(
-                                        0.0f to cardBackground,
-                                        0.40f to cardBackground,
-                                        0.68f to cardBackground.copy(alpha = 0f),
-                                        1.0f to Color.Transparent
+                                .drawBehind {
+                                    drawRect(
+                                        brush = Brush.linearGradient(
+                                            colorStops = arrayOf(
+                                                0.0f to cardBackground,
+                                                0.28f to cardBackground,
+                                                0.62f to cardBackground.copy(alpha = 0.45f),
+                                                1.0f to Color.Transparent
+                                            ),
+                                            start = Offset(size.width * 0.34f, size.height * 0.10f),
+                                            end = Offset(size.width * 0.74f, size.height * 0.90f)
+                                        )
                                     )
-                                )
+                                }
                         )
 
                         // Top-left classification pill
@@ -465,7 +478,7 @@ fun TripDetailScreen(
                             modifier = Modifier.align(Alignment.TopStart)
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
@@ -488,8 +501,8 @@ fun TripDetailScreen(
                         Column(
                             modifier = Modifier
                                 .align(Alignment.BottomStart)
-                                .padding(start = 16.dp, bottom = 14.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                                .padding(start = 16.dp, bottom = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Row(
                                 verticalAlignment = Alignment.Bottom,

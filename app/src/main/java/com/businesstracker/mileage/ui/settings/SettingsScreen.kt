@@ -1966,6 +1966,11 @@ fun SettingsScreen(
         val recentUpdates = remember {
             listOf(
                 VersionEntry(
+                    version = "v1.0.277",
+                    summary = "Shorten Trip Details banner by 20%, frame full car with FillHeight, apply wide diagonal gradient fade and muted saturation.",
+                    date = "Nov 28, 2026"
+                ),
+                VersionEntry(
                     version = "v1.0.276",
                     summary = "Update Trip Details summary card with scenic vehicle banner, right-shifted gradient fade, and muted car artwork.",
                     date = "Nov 28, 2026"
