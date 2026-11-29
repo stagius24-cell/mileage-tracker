@@ -1,6 +1,14 @@
 package com.businesstracker.mileage.ui.history
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import com.businesstracker.mileage.ui.components.AppFloatingBottomSheet
+import com.businesstracker.mileage.data.local.entity.SavedLocationEntity
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -9,9 +17,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import java.time.*
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ManualTripDialog(
     onDismiss: () -> Unit,
+    savedLocations: List<SavedLocationEntity>,
     onSave: (String, Long, Long, String, String, Double, Boolean, (String?) -> Unit) -> Unit
 ) {
     var date by remember { mutableStateOf(LocalDate.now().toString()) }
@@ -23,24 +33,28 @@ internal fun ManualTripDialog(
     var business by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    AlertDialog(
-        onDismissRequest = { if (!saving) onDismiss() },
-        title = { Text("Add trip") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(date, { date = it }, label = { Text("Date (YYYY-MM-DD)") }, singleLine = true, enabled = !saving)
+    var picker by remember { mutableStateOf<String?>(null) }
+    val dateState = rememberDatePickerState(initialSelectedDateMillis = LocalDate.parse(date).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
+    AppFloatingBottomSheet(
+        onDismissRequest = onDismiss, isDismissible = !saving,
+        title = "Add trip"
+    ) {
+            Column(Modifier.fillMaxWidth().weight(1f, fill = false).padding(horizontal = 20.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ManualPickerRow("Date", LocalDate.parse(date).format(java.time.format.DateTimeFormatter.ofPattern("EEE, MMM d, yyyy"))) { if (!saving) picker = "date" }
                 OutlinedTextField(start, { start = it }, label = { Text("Start time (HH:mm)") }, singleLine = true, enabled = !saving)
                 OutlinedTextField(end, { end = it }, label = { Text("End time (HH:mm, same day)") }, singleLine = true, enabled = !saving)
-                OutlinedTextField(origin, { origin = it }, label = { Text("Starting location") }, singleLine = true, enabled = !saving)
-                OutlinedTextField(destination, { destination = it }, label = { Text("Destination") }, singleLine = true, enabled = !saving)
-                OutlinedTextField(miles, { miles = it }, label = { Text("Distance (miles)") }, singleLine = true, enabled = !saving)
+                TextButton(onClick = { picker = "origin" }, enabled = !saving) { Text("Choose saved starting location") }
+                OutlinedTextField(origin, { origin = it }, label = { Text("Starting location") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), singleLine = true, enabled = !saving)
+                TextButton(onClick = { picker = "destination" }, enabled = !saving) { Text("Choose saved destination") }
+                OutlinedTextField(destination, { destination = it }, label = { Text("Destination") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), singleLine = true, enabled = !saving)
+                OutlinedTextField(miles, { miles = it }, label = { Text("Distance (miles)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, enabled = !saving)
                 Row { Checkbox(business, { business = it }, enabled = !saving); Text("Business trip", Modifier.padding(top = 12.dp)) }
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
-        },
-        dismissButton = { TextButton(onDismiss, enabled = !saving) { Text("Cancel") } },
-        confirmButton = {
-            TextButton(enabled = !saving, onClick = {
+            HorizontalDivider(Modifier.padding(vertical = 8.dp))
+            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp, androidx.compose.ui.Alignment.End)) {
+            TextButton(onDismiss, enabled = !saving) { Text("Cancel") }
+            Button(enabled = !saving, shape = RoundedCornerShape(12.dp), onClick = {
                 try {
                     val day = LocalDate.parse(date)
                     val zone = ZoneId.systemDefault()
@@ -57,6 +71,41 @@ internal fun ManualTripDialog(
                     }
                 } catch (e: Exception) { error = e.message ?: "Check date, times and mileage." }
             }) { Text(if (saving) "Saving…" else "Save trip") }
+            }
+    }
+    if (picker == "date") AppFloatingBottomSheet(onDismissRequest = { picker = null }, title = "Trip date") {
+        DatePicker(state = dateState, showModeToggle = false, title = null, headline = null)
+        Button(onClick = {
+            dateState.selectedDateMillis?.let { date = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate().toString() }
+            picker = null
+        }, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)) { Text("Use date") }
+    }
+    if (picker == "origin" || picker == "destination") AppFloatingBottomSheet(
+        onDismissRequest = { picker = null }, title = "Saved locations"
+    ) {
+        Column(Modifier.fillMaxWidth().heightIn(max = 400.dp).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
+            if (savedLocations.isEmpty()) Text("No saved locations yet. Enter an address in the trip form.")
+            savedLocations.forEach { location ->
+                Column(Modifier.fillMaxWidth().clickable {
+                    if (picker == "origin") origin = location.address.ifBlank { location.name }
+                    else destination = location.address.ifBlank { location.name }
+                    picker = null
+                }.padding(vertical = 12.dp)) {
+                    Text(location.name, fontWeight = FontWeight.Medium)
+                    Text(location.address, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                HorizontalDivider()
+            }
         }
-    )
+    }
+}
+
+@Composable
+private fun ManualPickerRow(label: String, value: String, onClick: () -> Unit) {
+    Surface(onClick = onClick, shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)) {
+        Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            Column { Text(label, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant); Text(value, fontWeight = FontWeight.Medium) }
+            Text("⌄")
+        }
+    }
 }

@@ -156,6 +156,7 @@ fun TripHistoryScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     var showManualTrip by remember { mutableStateOf(false) }
     if (showManualTrip) ManualTripDialog(
+        savedLocations = state.savedLocations,
         onDismiss = { showManualTrip = false },
         onSave = { date, start, end, origin, destination, miles, business, done ->
             viewModel.addManualTrip(date, start, end, origin, destination, miles, business, done)

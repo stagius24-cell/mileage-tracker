@@ -14,9 +14,9 @@ android {
         applicationId = "com.businesstracker.mileage"
         minSdk = 26
         targetSdk = 35
-        versionCode = 281
-        versionName = "1.0.281"
-        buildConfigField("String", "VERSION_UPDATE_NOTE", "\"Add manual trip entry from Trip History.\"")
+        versionCode = 282
+        versionName = "1.0.282"
+        buildConfigField("String", "VERSION_UPDATE_NOTE", "\"Refine Add trip sheet with calendar and saved locations.\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
