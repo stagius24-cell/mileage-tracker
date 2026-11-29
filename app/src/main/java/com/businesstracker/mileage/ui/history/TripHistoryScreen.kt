@@ -154,6 +154,13 @@ fun TripHistoryScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    var showManualTrip by remember { mutableStateOf(false) }
+    if (showManualTrip) ManualTripDialog(
+        onDismiss = { showManualTrip = false },
+        onSave = { date, start, end, origin, destination, miles, business, done ->
+            viewModel.addManualTrip(date, start, end, origin, destination, miles, business, done)
+        }
+    )
 
     var longPressedTripForOptions by remember { mutableStateOf<TripEntity?>(null) }
     var tripForCategoryEdit by remember { mutableStateOf<TripEntity?>(null) }
@@ -368,6 +375,7 @@ fun TripHistoryScreen(
                         }
                     },
                     onBackToReports = onBackToReports,
+                    onAddTrip = { showManualTrip = true },
                     showTitle = true,
                     modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp)
                 )
@@ -405,6 +413,7 @@ fun TripHistoryScreen(
                     ) {
                         HistoryTitle(
                             onBackToReports = onBackToReports,
+                            onAddTrip = { showManualTrip = true },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .onGloballyPositioned { coordinates ->
@@ -437,6 +446,7 @@ fun TripHistoryScreen(
                             }
                         },
                         onBackToReports = onBackToReports,
+                        onAddTrip = { showManualTrip = true },
                         showTitle = false,
                         modifier = Modifier.padding(start = 16.dp, top = 0.dp, end = 16.dp, bottom = 2.dp)
                     )
@@ -700,6 +710,7 @@ private fun HistoryControls(
     onMonthChange: (String) -> Unit,
     onApplyFilters: (Set<String>, Set<String>, Set<String>, Boolean) -> Unit,
     onBackToReports: (() -> Unit)?,
+    onAddTrip: () -> Unit,
     showTitle: Boolean,
     modifier: Modifier = Modifier
 ) {
@@ -721,7 +732,7 @@ private fun HistoryControls(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        if (showTitle) HistoryTitle(onBackToReports)
+        if (showTitle) HistoryTitle(onBackToReports, onAddTrip = onAddTrip)
 
         // Search Bar (Always Visible) & Clean Lucide-Style Outline Filter Toggle Button
         Row(
@@ -1062,7 +1073,8 @@ private fun CompactPillFilterButton(
 @Composable
 private fun HistoryTitle(
     onBackToReports: (() -> Unit)?,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onAddTrip: () -> Unit
 ) {
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val primaryText = if (dark) MaterialTheme.colorScheme.onSurface else Color(0xFF192A40)
@@ -1079,6 +1091,8 @@ private fun HistoryTitle(
             Spacer(Modifier.width(4.dp))
         }
         Text("Trip History", style = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp, fontWeight = FontWeight.Bold), color = primaryText)
+        Spacer(Modifier.weight(1f))
+        TextButton(onClick = onAddTrip) { Text("+ Add trip") }
     }
 }
 

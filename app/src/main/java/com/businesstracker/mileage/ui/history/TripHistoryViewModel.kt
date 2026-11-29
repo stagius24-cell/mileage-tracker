@@ -68,12 +68,35 @@ data class TripHistoryUiState(
 @HiltViewModel
 class TripHistoryViewModel @Inject constructor(
     private val tripRepository: TripRepository,
+    private val manualTripRate: com.businesstracker.mileage.domain.usecase.CalculateMileageRateUseCase = com.businesstracker.mileage.domain.usecase.CalculateMileageRateUseCase(),
     private val savedLocationRepository: SavedLocationRepository? = null,
     private val vehicleRepository: VehicleRepository? = null,
     private val resolveSmartTripNamesUseCase: ResolveSmartTripNamesUseCase? = null,
     private val preferencesManager: TrackingPreferencesManager? = null,
     @ApplicationContext private val context: Context? = null
 ) : ViewModel() {
+
+    fun addManualTrip(date: String, start: Long, end: Long, origin: String, destination: String,
+                      miles: Double, business: Boolean, done: (String?) -> Unit) {
+        viewModelScope.launch {
+            try {
+                require(miles.isFinite() && miles > 0 && end > start)
+                val id = java.util.UUID.randomUUID().toString()
+                val rate = manualTripRate.getApplicableRate(date)
+                val trip = TripEntity(id, date, start, end, origin, destination,
+                    0.0, 0.0, 0.0, 0.0, miles, if (business) miles else 0.0,
+                    if (business) BusinessEntity.MY_SUCCULENT_CORNER.displayName else BusinessEntity.PERSONAL.displayName,
+                    if (business) "" else "Personal Drive", "MANUAL_ODOMETER",
+                    if (business) "BUSINESS" else "PERSONAL", rate, if (business) miles * rate else 0.0,
+                    "Manually entered trip", "[]", "PENDING", null,
+                    classificationSource = "MANUAL")
+                tripRepository.insertTrip(trip)
+                clearAllFilters()
+                context?.let { MileageSyncWorker.enqueueOneTimeSync(it) }
+                done(null)
+            } catch (e: Exception) { done("Unable to save trip. Please try again.") }
+        }
+    }
 
     private val _searchQuery = MutableStateFlow("")
     private val _classificationFilter = MutableStateFlow("ALL")

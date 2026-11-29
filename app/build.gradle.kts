@@ -14,9 +14,9 @@ android {
         applicationId = "com.businesstracker.mileage"
         minSdk = 26
         targetSdk = 35
-        versionCode = 280
-        versionName = "1.0.280"
-        buildConfigField("String", "VERSION_UPDATE_NOTE", "\"Reduce vertical spacing in trip history.\"")
+        versionCode = 281
+        versionName = "1.0.281"
+        buildConfigField("String", "VERSION_UPDATE_NOTE", "\"Add manual trip entry from Trip History.\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
