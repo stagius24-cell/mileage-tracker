@@ -14,7 +14,6 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -54,12 +53,11 @@ fun DateTimeRangePicker(
         else -> validate(from.atZone(zone), to.atZone(zone))
     }
     val minutes = Duration.between(from.atZone(zone), to.atZone(zone)).toMinutes()
-    val height = LocalConfiguration.current.screenHeightDp.dp * 0.83f
-    Dialog(onDismissRequest = onCancel, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(onDismissRequest = onCancel, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars).imePadding(), contentAlignment = Alignment.BottomCenter) {
-            Surface(Modifier.fillMaxWidth().heightIn(max = height), shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp), color = MaterialTheme.colorScheme.surface) {
-                Column {
-                    Box(Modifier.fillMaxWidth().height(24.dp).pointerInput(Unit) {
+            Surface(Modifier.fillMaxSize(), shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp), color = MaterialTheme.colorScheme.surface) {
+                Column(Modifier.fillMaxSize()) {
+                    Box(Modifier.fillMaxWidth().height(16.dp).pointerInput(Unit) {
                         var drag = 0f
                         detectVerticalDragGestures(onDragStart = { drag = 0f }, onDragEnd = { if (drag > 70.dp.toPx()) onCancel() }) { change, amount -> change.consume(); drag += amount }
                     }, contentAlignment = Alignment.Center) {
@@ -69,7 +67,7 @@ fun DateTimeRangePicker(
                         Text("Select date & time", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                         TextButton(onClick = onCancel) { Text("Close") }
                     }
-                    Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("Date", modifier = Modifier.weight(1f), fontWeight = FontWeight.Medium)
                             TextButton(onClick = { month = month.minusMonths(1) }) { Text("‹") }
@@ -89,7 +87,8 @@ fun DateTimeRangePicker(
                         } else {
                             Row { listOf("M", "T", "W", "T", "F", "S", "S").forEach { Text(it, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center, fontSize = 12.sp) } }
                             val first = month.atDay(1).minusDays((month.atDay(1).dayOfWeek.value - 1).toLong())
-                            repeat(6) { week -> Row { repeat(7) { day ->
+                            val weeks = (month.atDay(1).dayOfWeek.value - 1 + month.lengthOfMonth() + 6) / 7
+                            repeat(weeks) { week -> Row { repeat(7) { day ->
                                 val d = first.plusDays((week * 7 + day).toLong())
                                 val enabled = (minDate == null || d >= minDate) && (maxDate == null || d <= maxDate)
                                 Surface(onClick = { date = d; month = YearMonth.from(d) }, enabled = enabled,
@@ -153,7 +152,7 @@ private fun Wheel(count: Int, selected: Int, label: (Int) -> String, change: (In
     } }
     Box(modifier.height(108.dp).nestedScroll(isolateScroll)) {
         Box(Modifier.fillMaxWidth().height(36.dp).align(Alignment.Center).background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = .5f), RoundedCornerShape(6.dp)))
-        LazyColumn(state = state, flingBehavior = rememberSnapFlingBehavior(state), contentPadding = PaddingValues(vertical = 36.dp)) {
+        LazyColumn(modifier = Modifier.fillMaxSize(), state = state, flingBehavior = rememberSnapFlingBehavior(state), contentPadding = PaddingValues(vertical = 36.dp)) {
             items(count) { index -> Box(Modifier.fillMaxWidth().height(36.dp), contentAlignment = Alignment.Center) {
                 Text(label(index), fontSize = if (selected == index) 17.sp else 13.sp, fontWeight = if (selected == index) FontWeight.SemiBold else FontWeight.Normal, color = if (selected == index) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
             } }

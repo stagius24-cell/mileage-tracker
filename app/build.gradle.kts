@@ -14,9 +14,9 @@ android {
         applicationId = "com.businesstracker.mileage"
         minSdk = 26
         targetSdk = 35
-        versionCode = 285
-        versionName = "1.0.285"
-        buildConfigField("String", "VERSION_UPDATE_NOTE", "\"Add unified calendar and time wheels with overnight support.\"")
+        versionCode = 286
+        versionName = "1.0.286"
+        buildConfigField("String", "VERSION_UPDATE_NOTE", "\"Fit date and time picker to usable screen with compact calendar.\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
