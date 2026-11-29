@@ -1966,7 +1966,7 @@ fun SettingsScreen(
         val recentUpdates = remember {
             listOf(
                 VersionEntry(
-                    version = "v1.0.263",
+                    version = "v1.0.275",
                     summary = "Update Trip Details summary card with scenic vehicle banner, right-shifted gradient fade, and muted car artwork.",
                     date = "Nov 28, 2026"
                 ),
