@@ -14,9 +14,9 @@ android {
         applicationId = "com.businesstracker.mileage"
         minSdk = 26
         targetSdk = 35
-        versionCode = 286
-        versionName = "1.0.286"
-        buildConfigField("String", "VERSION_UPDATE_NOTE", "\"Fit date and time picker to usable screen with compact calendar.\"")
+        versionCode = 287
+        versionName = "1.0.287"
+        buildConfigField("String", "VERSION_UPDATE_NOTE", "\"Refine date and time sheet with expandable calendar.\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

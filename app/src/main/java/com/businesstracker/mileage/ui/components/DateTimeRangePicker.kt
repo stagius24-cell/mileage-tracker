@@ -7,6 +7,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CalendarToday
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.runtime.*
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.*
@@ -41,6 +46,7 @@ fun DateTimeRangePicker(
     var start by remember { mutableStateOf(initialStart) }
     var end by remember { mutableStateOf(initialEnd) }
     var overnight by remember { mutableStateOf(initialOvernight) }
+    var calendarExpanded by remember { mutableStateOf(false) }
     var chooseMonth by remember { mutableStateOf(false) }
     val from = date.atTime(start)
     val to = date.plusDays(if (overnight) 1 else 0).atTime(end)
@@ -54,8 +60,8 @@ fun DateTimeRangePicker(
     }
     val minutes = Duration.between(from.atZone(zone), to.atZone(zone)).toMinutes()
     Dialog(onDismissRequest = onCancel, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars).imePadding(), contentAlignment = Alignment.BottomCenter) {
-            Surface(Modifier.fillMaxSize(), shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp), color = MaterialTheme.colorScheme.surface) {
+        BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars).imePadding(), contentAlignment = Alignment.BottomCenter) {
+            Surface(Modifier.fillMaxWidth().height(maxHeight * 0.85f), shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp), color = MaterialTheme.colorScheme.surface) {
                 Column(Modifier.fillMaxSize()) {
                     Box(Modifier.fillMaxWidth().height(16.dp).pointerInput(Unit) {
                         var drag = 0f
@@ -65,9 +71,21 @@ fun DateTimeRangePicker(
                     }
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("Select date & time", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                        TextButton(onClick = onCancel) { Text("Close") }
+                        IconButton(onClick = onCancel) { Icon(Icons.Outlined.Close, contentDescription = "Close") }
                     }
-                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Surface(onClick = { calendarExpanded = !calendarExpanded }, shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                            Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Icon(Icons.Outlined.CalendarToday, null, tint = MaterialTheme.colorScheme.primary)
+                                Column(Modifier.weight(1f)) {
+                                    Text("Trip date", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(date.format(DateTimeFormatter.ofPattern("EEEE, MMM d, yyyy")), style = MaterialTheme.typography.titleSmall)
+                                }
+                                Icon(Icons.Outlined.ExpandMore, contentDescription = if (calendarExpanded) "Hide calendar" else "Show calendar")
+                            }
+                        }
+                        if (calendarExpanded) {
+                        Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("Date", modifier = Modifier.weight(1f), fontWeight = FontWeight.Medium)
                             TextButton(onClick = { month = month.minusMonths(1) }) { Text("‹") }
@@ -91,7 +109,7 @@ fun DateTimeRangePicker(
                             repeat(weeks) { week -> Row { repeat(7) { day ->
                                 val d = first.plusDays((week * 7 + day).toLong())
                                 val enabled = (minDate == null || d >= minDate) && (maxDate == null || d <= maxDate)
-                                Surface(onClick = { date = d; month = YearMonth.from(d) }, enabled = enabled,
+                                Surface(onClick = { date = d; month = YearMonth.from(d); calendarExpanded = false }, enabled = enabled,
                                     modifier = Modifier.weight(1f).height(36.dp), shape = RoundedCornerShape(10.dp),
                                     border = if (d == LocalDate.now(zone) && d != date) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null,
                                     color = if (d == date) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface) {
@@ -99,12 +117,15 @@ fun DateTimeRangePicker(
                                 }
                             } } }
                         }
+                        }
+                        }
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             TimeWheels("Start", start, use24Hour, { start = it }, Modifier.weight(1f))
                             TimeWheels("End", end, use24Hour, { end = it }, Modifier.weight(1f))
                         }
                         if (allowOvernight) Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(overnight, { overnight = it }); Text("Ends next day", fontSize = 13.sp)
+                            Text("Ends next day", fontSize = 13.sp, modifier = Modifier.weight(1f))
+                            Switch(overnight, { overnight = it })
                         }
                         Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .4f)) {
                             Text(error ?: "Duration · ${minutes / 60}h ${minutes % 60}m", modifier = Modifier.fillMaxWidth().padding(8.dp), fontSize = 12.sp, color = if (error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
@@ -124,7 +145,10 @@ fun DateTimeRangePicker(
 private fun TimeWheels(label: String, value: LocalTime, use24: Boolean, change: (LocalTime) -> Unit, modifier: Modifier) {
     Surface(modifier, shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
         Column(Modifier.padding(8.dp)) {
-            Text(label, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Outlined.Schedule, null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(label, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            }
             Row {
                 Wheel(if (use24) 24 else 12, if (use24) value.hour else (value.hour + 11) % 12,
                     { if (use24) "%02d".format(it) else (it + 1).toString() },
@@ -142,8 +166,8 @@ private fun Wheel(count: Int, selected: Int, label: (Int) -> String, change: (In
     val state = rememberLazyListState(initialFirstVisibleItemIndex = selected)
     val latestChange by rememberUpdatedState(change)
     LaunchedEffect(state) {
-        snapshotFlow { state.isScrollInProgress }.collect { moving ->
-            if (!moving) latestChange(state.firstVisibleItemIndex.coerceIn(0, count - 1))
+        snapshotFlow { state.firstVisibleItemIndex }.collect { index ->
+            latestChange(index.coerceIn(0, count - 1))
         }
     }
     val isolateScroll = remember { object : NestedScrollConnection {
@@ -154,7 +178,7 @@ private fun Wheel(count: Int, selected: Int, label: (Int) -> String, change: (In
         Box(Modifier.fillMaxWidth().height(36.dp).align(Alignment.Center).background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = .5f), RoundedCornerShape(6.dp)))
         LazyColumn(modifier = Modifier.fillMaxSize(), state = state, flingBehavior = rememberSnapFlingBehavior(state), contentPadding = PaddingValues(vertical = 36.dp)) {
             items(count) { index -> Box(Modifier.fillMaxWidth().height(36.dp), contentAlignment = Alignment.Center) {
-                Text(label(index), fontSize = if (selected == index) 17.sp else 13.sp, fontWeight = if (selected == index) FontWeight.SemiBold else FontWeight.Normal, color = if (selected == index) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(label(index), maxLines = 1, softWrap = false, fontSize = if (selected == index) 17.sp else 13.sp, fontWeight = if (selected == index) FontWeight.SemiBold else FontWeight.Normal, color = if (selected == index) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
             } }
         }
     }
