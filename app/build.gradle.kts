@@ -14,9 +14,9 @@ android {
         applicationId = "com.businesstracker.mileage"
         minSdk = 26
         targetSdk = 35
-        versionCode = 279
-        versionName = "1.0.279"
-        buildConfigField("String", "VERSION_UPDATE_NOTE", "\"Add multi-month reporting period picker, Monthly comparison line chart, and compact Trip Details layout.\"")
+        versionCode = 280
+        versionName = "1.0.280"
+        buildConfigField("String", "VERSION_UPDATE_NOTE", "\"Reduce vertical spacing in trip history.\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

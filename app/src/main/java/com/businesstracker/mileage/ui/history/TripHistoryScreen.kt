@@ -448,8 +448,8 @@ fun TripHistoryScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
-                    contentPadding = PaddingValues(bottom = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    contentPadding = PaddingValues(bottom = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.5.dp)
                 ) {
                     dateSections.forEach { group ->
                         stickyHeader(key = "date-header-${group.date}-${group.firstTripId}") {
@@ -1165,8 +1165,8 @@ private fun DateSectionHeader(
         modifier = Modifier
             .fillMaxWidth()
             .background(backgroundColor)
-            .padding(horizontal = 16.dp, vertical = 6.dp)
-            .heightIn(min = 48.dp),
+            .padding(horizontal = 16.dp, vertical = 4.5.dp)
+            .heightIn(min = 36.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
