@@ -1966,53 +1966,8 @@ fun SettingsScreen(
         val recentUpdates = remember {
             listOf(
                 VersionEntry(
-                    version = "v1.0.274",
-                    summary = "Widen the vehicle fade toward the left and tighten Trip Details metrics.",
-                    date = "Nov 28, 2026"
-                ),
-                VersionEntry(
-                    version = "v1.0.273",
-                    summary = "Restore vehicle visibility in Trip Details and active tracking, and keep deductions readable.",
-                    date = "Nov 28, 2026"
-                ),
-                VersionEntry(
-                    version = "v1.0.272",
-                    summary = "Refine the Dashboard active drive card with shared muted artwork and compact live metrics.",
-                    date = "Nov 28, 2026"
-                ),
-                VersionEntry(
-                    version = "v1.0.271",
-                    summary = "Simplify the Trip Details summary with inline metrics and softer vehicle art.",
-                    date = "Nov 28, 2026"
-                ),
-                VersionEntry(
-                    version = "v1.0.270",
-                    summary = "Refine Trip Details with an edge-aligned classification tag and full-bleed vehicle art.",
-                    date = "Nov 28, 2026"
-                ),
-                VersionEntry(
-                    version = "v1.0.269",
-                    summary = "Raise the Trip Details vehicle above the metrics and widen the white fade.",
-                    date = "Nov 28, 2026"
-                ),
-                VersionEntry(
-                    version = "v1.0.268",
-                    summary = "Redesign the active drive card with illustrated vehicles and clearer live metrics.",
-                    date = "Nov 28, 2026"
-                ),
-                VersionEntry(
-                    version = "v1.0.267",
-                    summary = "Use unified vehicle illustrations in Trip Details.",
-                    date = "Nov 28, 2026"
-                ),
-                VersionEntry(
-                    version = "v1.0.264",
-                    summary = "Refine the Trip Details summary with a softer diagonal fade and tighter spacing.",
-                    date = "Nov 28, 2026"
-                ),
-                VersionEntry(
                     version = "v1.0.263",
-                    summary = "Illustrated vehicle summary in Trip Details with a compact duration and deduction strip.",
+                    summary = "Update Trip Details summary card with scenic vehicle banner, right-shifted gradient fade, and muted car artwork.",
                     date = "Nov 28, 2026"
                 ),
                 VersionEntry(

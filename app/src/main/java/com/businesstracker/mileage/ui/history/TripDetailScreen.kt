@@ -49,9 +49,6 @@ import androidx.compose.material.icons.filled.CloseFullscreen
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.DirectionsCar
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.BusinessCenter
-import androidx.compose.material.icons.outlined.PersonOutline
-import androidx.compose.material.icons.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Route
 import androidx.compose.material.icons.outlined.Schedule
@@ -86,8 +83,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
-import com.businesstracker.mileage.ui.components.IllustratedVehicleBackground
-import com.businesstracker.mileage.ui.components.RoadHighwayIcon
 import com.businesstracker.mileage.ui.components.AppConfirmationDialog
 import com.businesstracker.mileage.ui.components.AppFloatingBottomSheet
 import androidx.compose.runtime.Composable
@@ -107,13 +102,15 @@ import androidx.compose.ui.draw.drawBehind
 import com.businesstracker.mileage.util.AddressUtil
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.Image
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.res.painterResource
 import com.businesstracker.mileage.R
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -382,118 +379,222 @@ fun TripDetailScreen(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // Card A: Compact Trip Summary Card (2 rows)
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(16.dp),
                 color = cardBackground,
                 border = BorderStroke(1.dp, dividerColor)
             ) {
-                BoxWithConstraints(Modifier.fillMaxWidth()) {
-                    val mileage = String.format(Locale.US, "%.1f", trip.totalDistanceMiles)
-                    val duration = "$durationMinutes min"
-                    val deduction = "$${String.format(Locale.US, "%.2f", trip.calculatedDeduction)}"
-                    val mileageStyle = MaterialTheme.typography.headlineLarge.copy(
-                        fontSize = 38.sp, lineHeight = 41.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"
-                    )
-                    val unitStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 19.sp, fontWeight = FontWeight.Medium)
-                    val metricStyle = MaterialTheme.typography.titleMedium.copy(
-                        fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"
-                    )
-                    val textMeasurer = rememberTextMeasurer()
-                    val density = LocalDensity.current
-                    fun textWidth(text: String, style: TextStyle) = with(density) {
-                        textMeasurer.measure(text, style, softWrap = false).size.width.toDp()
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    // Row 1: Distance + inline Classification chip (left) | Circular Vehicle Button (right)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        val chipBg = when (trip.classification) {
+                            TripClassification.BUSINESS.value -> if (isDark) SucculentPrimary.copy(alpha = 0.16f) else Color(0xFFEDF5F0)
+                            TripClassification.PERSONAL.value -> if (isDark) Color(0xFF3B82F6).copy(alpha = 0.16f) else Color(0xFFEFF6FF)
+                            else -> if (isDark) Color(0xFFF59E0B).copy(alpha = 0.16f) else Color(0xFFFEF3C7)
+                        }
+                        val chipText = when (trip.classification) {
+                            TripClassification.BUSINESS.value -> emeraldAccent
+                            TripClassification.PERSONAL.value -> if (isDark) Color(0xFF93C5FD) else Color(0xFF2563EB)
+                            else -> if (isDark) Color(0xFFFCD34D) else Color(0xFFB45309)
+                        }
+                    val bannerDrawable = when {
+                        tripVehicleName.contains("Model 3", ignoreCase = true) -> R.drawable.vehicle_banner_model3_red
+                        tripVehicleName.contains("Model Y", ignoreCase = true) -> R.drawable.vehicle_banner_modely_white
+                        else -> R.drawable.vehicle_banner_unknown
                     }
-                    val mileageWidth = textWidth(mileage, mileageStyle) + textWidth("mi", unitStyle) + 42.dp
-                    val durationWidth = textWidth(duration, metricStyle) + 23.dp
-                    val deductionWidth = textWidth(deduction, metricStyle) + 23.dp
-                    // Reserve space for per-child pixel rounding before deciding whether both values fit.
-                    val metricsWidth = durationWidth + deductionWidth + 17.dp
-                    val informationLimit = (maxWidth - 62.dp).coerceAtLeast(1.dp)
-                    val inlineMetrics = metricsWidth <= informationLimit
-                    val textWidth = maxOf(
-                        mileageWidth,
-                        if (inlineMetrics) metricsWidth else maxOf(durationWidth, deductionWidth)
-                    ).coerceAtMost(informationLimit)
-                    val clearWidth = 14.dp + textWidth + 4.dp
+                    val bannerPillColor = when (trip.classification) {
+                        "BUSINESS" -> Color(0xFF168354)
+                        "PERSONAL" -> Color(0xFF1D72B8)
+                        else -> Color(0xFFD97706)
+                    }
+                    val bannerPillIcon = when (trip.classification) {
+                        "BUSINESS" -> Icons.Default.BusinessCenter
+                        "PERSONAL" -> Icons.Outlined.DirectionsCar
+                        else -> Icons.Default.Info
+                    }
+                    val bannerAccentGreen = Color(0xFF168354)
+                    val durationMinutes = ((trip.endTime - trip.startTime) / 60000L).coerceAtLeast(1L)
+                    val bannerDurationText = "$durationMinutes min"
+                    val bannerDeduction = if (trip.classification == "BUSINESS") trip.totalDistanceMiles * 0.70 else 0.0
 
-                    IllustratedVehicleBackground(
-                        vehicleName = tripVehicleName,
-                        surface = cardBackground,
-                        clearWidth = clearWidth,
-                        modifier = Modifier.matchParentSize()
-                    )
-
-                    Column(Modifier.fillMaxWidth()) {
-                        val (tagColor, tagIcon) = when {
-                            isBusiness -> Color(0xFF168354) to Icons.Outlined.BusinessCenter
-                            isPersonal -> Color(0xFF087DB5) to Icons.Outlined.PersonOutline
-                            else -> Color(0xFF536275) to Icons.Outlined.HelpOutline
-                        }
-                        Row(
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(144.dp)
+                            .clip(RoundedCornerShape(20.dp))
+                    ) {
+                        // Right-aligned muted scenic vehicle banner
+                        Image(
+                            painter = painterResource(id = bannerDrawable),
+                            contentDescription = "Vehicle: $tripVehicleName",
+                            contentScale = ContentScale.Crop,
+                            alpha = 0.85f,
                             modifier = Modifier
-                                .background(tagColor, RoundedCornerShape(bottomEnd = 15.dp))
-                                .heightIn(min = 28.dp)
-                                .padding(horizontal = 14.dp, vertical = 3.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                .fillMaxHeight()
+                                .fillMaxWidth(0.62f)
+                                .align(Alignment.CenterEnd)
+                                .clickable { showVehiclePicker = true }
+                        )
+
+                        // Smooth gradient fade moved right so text & metrics stay on pure cardBackground
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(
+                                    Brush.horizontalGradient(
+                                        0.0f to cardBackground,
+                                        0.48f to cardBackground,
+                                        0.76f to cardBackground.copy(alpha = 0f),
+                                        1.0f to Color.Transparent
+                                    )
+                                )
+                        )
+
+                        // Top-left classification pill
+                        Surface(
+                            shape = RoundedCornerShape(bottomEnd = 14.dp),
+                            color = bannerPillColor,
+                            modifier = Modifier.align(Alignment.TopStart)
                         ) {
-                            Icon(tagIcon, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
-                            Text(classificationLabel, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Icon(
+                                    imageVector = bannerPillIcon,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Text(
+                                    text = classificationLabel,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color.White
+                                )
+                            }
                         }
+
+                        // Left-aligned mileage + duration/deduction metrics
                         Column(
-                            modifier = Modifier.width(14.dp + textWidth)
-                                .padding(start = 14.dp, top = 10.dp, bottom = 14.dp),
-                            verticalArrangement = Arrangement.spacedBy(9.dp)
+                            modifier = Modifier
+                                .align(Alignment.BottomStart)
+                                .padding(start = 16.dp, bottom = 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                RoadHighwayIcon(
-                                    modifier = Modifier.size(30.dp),
-                                    tint = if (isDark) mutedText else Color(0xFF52677F)
+                            Row(
+                                verticalAlignment = Alignment.Bottom,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    text = String.format(Locale.US, "%.1f", trip.totalDistanceMiles),
+                                    style = MaterialTheme.typography.headlineMedium.copy(
+                                        fontSize = 32.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        fontFeatureSettings = "tnum"
+                                    ),
+                                    color = primaryText
                                 )
-                                Spacer(Modifier.width(8.dp))
-                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(mileage, modifier = Modifier.alignByBaseline().weight(1f, fill = false),
-                                        style = mileageStyle, color = primaryText)
-                                    Text("mi", modifier = Modifier.alignByBaseline(), style = unitStyle, color = mutedText)
-                                }
-                            }
-                            val durationMetric: @Composable () -> Unit = {
-                                CompactMetricCell(Icons.Outlined.Schedule, emeraldAccent, duration, primaryText, metricStyle, "Duration", wrapValue = durationWidth > informationLimit)
-                            }
-                            val deductionMetric: @Composable () -> Unit = {
-                                CompactMetricCell(
-                                    Icons.Outlined.AccountBalanceWallet, emeraldAccent, deduction,
-                                    if (trip.calculatedDeduction > 0.0) emeraldAccent else mutedText,
-                                    metricStyle, "Estimated deduction", wrapValue = deductionWidth > informationLimit
+                                Text(
+                                    text = "mi",
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = mutedText,
+                                    modifier = Modifier.padding(bottom = 5.dp)
                                 )
                             }
-                            if (inlineMetrics) {
+
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
-                                    Box(Modifier.width(durationWidth + 1.dp)) { durationMetric() }
-                                    Box(Modifier.width(1.dp).height(20.dp).background(dividerColor))
-                                    Box(Modifier.width(deductionWidth + 1.dp)) { deductionMetric() }
+                                    Icon(
+                                        imageVector = Icons.Outlined.Schedule,
+                                        contentDescription = null,
+                                        tint = bannerAccentGreen,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Text(
+                                        text = bannerDurationText,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = primaryText
+                                    )
                                 }
-                            } else {
-                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    durationMetric()
-                                    deductionMetric()
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.AccountBalanceWallet,
+                                        contentDescription = null,
+                                        tint = bannerAccentGreen,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Text(
+                                        text = String.format(Locale.US, "$%.2f", bannerDeduction),
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = mutedText
+                                    )
                                 }
                             }
                         }
                     }
-                    Box(
-                        Modifier.align(Alignment.CenterEnd)
-                            .width((maxWidth - 14.dp - textWidth).coerceIn(1.dp, maxWidth * 0.40f))
-                            .height(64.dp)
-                            .semantics { contentDescription = "Vehicle: $tripVehicleName" }
-                            .clickable(role = Role.Button, onClickLabel = "Select vehicle") {
-                                showVehiclePicker = true
-                            }
-                    )
+                    }
+
+                    // Row 2: Single subtle sage-green Duration | Deduction strip
+                    val sageBg = if (isDark) SucculentPrimary.copy(alpha = 0.10f) else Color(0xFFEDF5F0)
+                    val deductionPositive = trip.calculatedDeduction > 0.0
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        color = sageBg
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            CompactMetricCell(
+                                icon = Icons.Outlined.Schedule,
+                                iconTint = emeraldAccent,
+                                value = "$durationMinutes min",
+                                valueColor = primaryText,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .width(1.dp)
+                                    .height(18.dp)
+                                    .background(dividerColor.copy(alpha = 0.9f))
+                            )
+                            CompactMetricCell(
+                                icon = Icons.Outlined.AccountBalanceWallet,
+                                iconTint = emeraldAccent,
+                                value = "$${String.format(Locale.US, "%.2f", trip.calculatedDeduction)}",
+                                valueColor = if (deductionPositive) emeraldAccent else mutedText,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
                 }
             }
             // Smart Auto-Classified Indicator or Smart Suggestion Card
@@ -1016,17 +1117,31 @@ private fun CompactMetricCell(
     iconTint: Color,
     value: String,
     valueColor: Color,
-    style: TextStyle,
-    label: String,
-    wrapValue: Boolean
+    modifier: Modifier = Modifier
 ) {
     Row(
-        modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = label },
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        modifier = modifier.padding(horizontal = 2.dp),
+        horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(18.dp))
-        Text(value, style = style, color = valueColor, softWrap = wrapValue)
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = iconTint,
+            modifier = Modifier.size(15.dp)
+        )
+        Spacer(modifier = Modifier.width(4.dp))
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleMedium.copy(
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                fontFeatureSettings = "tnum"
+            ),
+            color = valueColor,
+            maxLines = 1,
+            softWrap = false
+        )
     }
 }
 
@@ -1351,7 +1466,51 @@ private fun StatusValue(
     }
 }
 
+@Composable
+private fun RoadHighwayIcon(
+    modifier: Modifier = Modifier,
+    tint: Color = SlateNeutral
+) {
+    androidx.compose.foundation.Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val stroke = 2.2.dp.toPx()
 
+        // Left lane border (angled /)
+        drawLine(
+            color = tint,
+            start = Offset(w * 0.40f, 0f),
+            end = Offset(w * 0.16f, h),
+            strokeWidth = stroke,
+            cap = androidx.compose.ui.graphics.StrokeCap.Round
+        )
+
+        // Right lane border (angled \)
+        drawLine(
+            color = tint,
+            start = Offset(w * 0.60f, 0f),
+            end = Offset(w * 0.84f, h),
+            strokeWidth = stroke,
+            cap = androidx.compose.ui.graphics.StrokeCap.Round
+        )
+
+        // Dashed center line (|)
+        drawLine(
+            color = tint,
+            start = Offset(w * 0.50f, h * 0.08f),
+            end = Offset(w * 0.50f, h * 0.40f),
+            strokeWidth = stroke,
+            cap = androidx.compose.ui.graphics.StrokeCap.Round
+        )
+        drawLine(
+            color = tint,
+            start = Offset(w * 0.50f, h * 0.60f),
+            end = Offset(w * 0.50f, h * 0.92f),
+            strokeWidth = stroke,
+            cap = androidx.compose.ui.graphics.StrokeCap.Round
+        )
+    }
+}
 
 @Composable
 private fun StackedCoinsIcon(
