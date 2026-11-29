@@ -13,6 +13,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import java.time.*
@@ -41,8 +44,10 @@ internal fun ManualTripDialog(
     ) {
             Column(Modifier.fillMaxWidth().weight(1f, fill = false).padding(horizontal = 20.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ManualPickerRow("Date", LocalDate.parse(date).format(java.time.format.DateTimeFormatter.ofPattern("EEE, MMM d, yyyy"))) { if (!saving) picker = "date" }
-                OutlinedTextField(start, { start = it }, label = { Text("Start time (HH:mm)") }, singleLine = true, enabled = !saving)
-                OutlinedTextField(end, { end = it }, label = { Text("End time (HH:mm, same day)") }, singleLine = true, enabled = !saving)
+                val use24Hour = android.text.format.DateFormat.is24HourFormat(LocalContext.current)
+                val timeFormat = java.time.format.DateTimeFormatter.ofPattern(if (use24Hour) "HH:mm" else "h:mm a")
+                ManualPickerRow("Start time", LocalTime.parse(start).format(timeFormat)) { if (!saving) picker = "startTime" }
+                ManualPickerRow("End time · same day", LocalTime.parse(end).format(timeFormat)) { if (!saving) picker = "endTime" }
                 TextButton(onClick = { picker = "origin" }, enabled = !saving) { Text("Choose saved starting location") }
                 OutlinedTextField(origin, { origin = it }, label = { Text("Starting location") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), singleLine = true, enabled = !saving)
                 TextButton(onClick = { picker = "destination" }, enabled = !saving) { Text("Choose saved destination") }
@@ -72,6 +77,21 @@ internal fun ManualTripDialog(
                 } catch (e: Exception) { error = e.message ?: "Check date, times and mileage." }
             }) { Text(if (saving) "Saving…" else "Save trip") }
             }
+    }
+    if (picker == "startTime" || picker == "endTime") {
+        val editingStart = picker == "startTime"
+        key(picker) {
+            ManualTripTimePicker(
+                title = if (editingStart) "Start time" else "End time",
+                initialTime = LocalTime.parse(if (editingStart) start else end),
+                onDismiss = { picker = null },
+                onConfirm = { time ->
+                    if (editingStart) start = time.toString() else end = time.toString()
+                    error = null
+                    picker = null
+                }
+            )
+        }
     }
     if (picker == "date") AppFloatingBottomSheet(onDismissRequest = { picker = null }, title = "Trip date") {
         DatePicker(state = dateState, showModeToggle = false, title = null, headline = null)
@@ -106,6 +126,43 @@ private fun ManualPickerRow(label: String, value: String, onClick: () -> Unit) {
         Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             Column { Text(label, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant); Text(value, fontWeight = FontWeight.Medium) }
             Text("⌄")
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ManualTripTimePicker(
+    title: String,
+    initialTime: LocalTime,
+    onDismiss: () -> Unit,
+    onConfirm: (LocalTime) -> Unit
+) {
+    val use24Hour = android.text.format.DateFormat.is24HourFormat(LocalContext.current)
+    val timeState = rememberTimePickerState(
+        initialHour = initialTime.hour,
+        initialMinute = initialTime.minute,
+        is24Hour = use24Hour
+    )
+    var keyboardMode by rememberSaveable { mutableStateOf(false) }
+    AppFloatingBottomSheet(onDismissRequest = onDismiss, title = title) {
+        Column(
+            Modifier.fillMaxWidth().weight(1f, fill = false)
+                .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            if (keyboardMode) TimeInput(state = timeState) else TimePicker(state = timeState)
+            TextButton(onClick = { keyboardMode = !keyboardMode }) {
+                Text(if (keyboardMode) "Use clock" else "Use keyboard")
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)
+        ) {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+            Button(onClick = { onConfirm(LocalTime.of(timeState.hour, timeState.minute)) },
+                shape = RoundedCornerShape(12.dp)) { Text("Use time") }
         }
     }
 }

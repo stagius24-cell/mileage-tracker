@@ -14,9 +14,9 @@ android {
         applicationId = "com.businesstracker.mileage"
         minSdk = 26
         targetSdk = 35
-        versionCode = 282
-        versionName = "1.0.282"
-        buildConfigField("String", "VERSION_UPDATE_NOTE", "\"Refine Add trip sheet with calendar and saved locations.\"")
+        versionCode = 283
+        versionName = "1.0.283"
+        buildConfigField("String", "VERSION_UPDATE_NOTE", "\"Add clock based start and end time pickers.\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
