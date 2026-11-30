@@ -9,6 +9,9 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.TripOrigin
+import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -91,10 +94,16 @@ internal fun ManualTripDialog(
             Column(Modifier.fillMaxWidth().weight(1f, fill = false).padding(horizontal = 20.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val timeFormat = java.time.format.DateTimeFormatter.ofPattern(if (android.text.format.DateFormat.is24HourFormat(LocalContext.current)) "HH:mm" else "h:mm a")
                 ManualPickerRow("Date & time", "${LocalDate.parse(date).format(java.time.format.DateTimeFormatter.ofPattern("MMM d, yyyy"))} · ${LocalTime.parse(start).format(timeFormat)} – ${LocalTime.parse(end).format(timeFormat)}${if (overnight) " (+1 day)" else ""}") { if (!saving) picker = "schedule" }
-                TextButton(onClick = { picker = "origin" }, enabled = !saving) { Text("Choose saved starting location") }
-                OutlinedTextField(origin, { origin = it }, label = { Text("Starting location") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), singleLine = true, enabled = !saving)
-                TextButton(onClick = { picker = "destination" }, enabled = !saving) { Text("Choose saved destination") }
-                OutlinedTextField(destination, { destination = it }, label = { Text("Destination") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), singleLine = true, enabled = !saving)
+                ManualLocationRow(
+                    label = "Starting location", value = origin, onValueChange = { origin = it },
+                    icon = Icons.Outlined.TripOrigin, enabled = !saving,
+                    onChooseSaved = { picker = "origin" }
+                )
+                ManualLocationRow(
+                    label = "Destination", value = destination, onValueChange = { destination = it },
+                    icon = Icons.Outlined.LocationOn, enabled = !saving,
+                    onChooseSaved = { picker = "destination" }
+                )
                 val calculatedRoute = route
                 when {
                     calculatedRoute != null -> {
@@ -119,7 +128,7 @@ internal fun ManualTripDialog(
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
-            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp, androidx.compose.ui.Alignment.End)) {
+            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 48.dp), horizontalArrangement = Arrangement.spacedBy(12.dp, androidx.compose.ui.Alignment.End)) {
             TextButton(onDismiss, enabled = !saving) { Text("Cancel") }
             Button(enabled = !saving && routeToSave != null, shape = RoundedCornerShape(12.dp), onClick = {
                 try {
@@ -180,5 +189,34 @@ private fun ManualPickerRow(label: String, value: String, onClick: () -> Unit) {
             Column { Text(label, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant); Text(value, fontWeight = FontWeight.Medium) }
             Text("⌄")
         }
+    }
+}
+
+@Composable
+private fun ManualLocationRow(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    icon: ImageVector,
+    enabled: Boolean,
+    onChooseSaved: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        IconButton(onClick = onChooseSaved, enabled = enabled, modifier = Modifier.size(48.dp)) {
+            Icon(icon, contentDescription = "Choose saved $label", tint = MaterialTheme.colorScheme.primary)
+        }
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            label = { Text(label) },
+            modifier = Modifier.weight(1f),
+            shape = RoundedCornerShape(12.dp),
+            singleLine = true,
+            enabled = enabled
+        )
     }
 }
