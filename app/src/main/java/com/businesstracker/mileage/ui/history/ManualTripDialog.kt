@@ -2,6 +2,8 @@ package com.businesstracker.mileage.ui.history
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
@@ -42,7 +44,13 @@ internal fun ManualTripDialog(
     val hasEndpoints = originAddress.isNotBlank() && destinationAddress.isNotBlank()
     var retry by remember { mutableIntStateOf(0) }
     var route by remember(originAddress, destinationAddress, savedLocations, retry) { mutableStateOf<ManualDrivingRoute?>(null) }
-    var routeFailed by remember(originAddress, destinationAddress, savedLocations, retry) { mutableStateOf(false) }
+    var routeError by remember(originAddress, destinationAddress, savedLocations, retry) { mutableStateOf<String?>(null) }
+    var manualMiles by remember(originAddress, destinationAddress) { mutableStateOf("") }
+    val fallbackMiles = manualMiles.trim().replace(',', '.').toDoubleOrNull()
+        ?.takeIf { it.isFinite() && it > 0 }
+    val routeToSave = route ?: fallbackMiles?.takeIf { routeError != null }?.let {
+        ManualDrivingRoute(it, emptyList())
+    }
     LaunchedEffect(originAddress, destinationAddress, savedLocations, retry) {
         if (!hasEndpoints) return@LaunchedEffect
         delay(600)
@@ -50,8 +58,10 @@ internal fun ManualTripDialog(
             route = calculateManualDrivingRoute(context, originAddress, destinationAddress, savedLocations)
         } catch (e: CancellationException) {
             throw e
+        } catch (e: ManualRouteException) {
+            routeError = e.message
         } catch (_: Exception) {
-            routeFailed = true
+            routeError = "Couldn’t calculate a driving route. Check the addresses or try again."
         }
     }
     AppFloatingBottomSheet(
@@ -68,10 +78,19 @@ internal fun ManualTripDialog(
                 val calculatedRoute = route
                 when {
                     calculatedRoute != null -> Text("%.1f mi · Estimated driving distance".format(calculatedRoute.miles))
-                    routeFailed -> {
-                        Text("Couldn’t find a driving route. Check both addresses or try again.",
+                    routeError != null -> {
+                        Text(routeError.orEmpty(),
                             color = MaterialTheme.colorScheme.error)
-                        TextButton(onClick = { retry++ }) { Text("Retry route") }
+                        TextButton(onClick = { retry++ }, enabled = !saving) { Text("Retry route") }
+                        OutlinedTextField(
+                            value = manualMiles,
+                            onValueChange = { manualMiles = it },
+                            label = { Text("Distance driven (miles)") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            enabled = !saving
+                        )
                     }
                     hasEndpoints -> Text("Calculating driving route…")
                 }
@@ -80,13 +99,13 @@ internal fun ManualTripDialog(
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp, androidx.compose.ui.Alignment.End)) {
             TextButton(onDismiss, enabled = !saving) { Text("Cancel") }
-            Button(enabled = !saving && route != null, shape = RoundedCornerShape(12.dp), onClick = {
+            Button(enabled = !saving && routeToSave != null, shape = RoundedCornerShape(12.dp), onClick = {
                 try {
                     val day = LocalDate.parse(date)
                     val zone = ZoneId.systemDefault()
                     val from = day.atTime(LocalTime.parse(start)).atZone(zone).toInstant().toEpochMilli()
                     val to = day.plusDays(if (overnight) 1 else 0).atTime(LocalTime.parse(end)).atZone(zone).toInstant().toEpochMilli()
-                    val drivingRoute = checkNotNull(route)
+                    val drivingRoute = checkNotNull(routeToSave)
                     require(to > from) { "End time must be after start time." }
                     require(origin.isNotBlank() && destination.isNotBlank()) { "Enter both locations." }
                     saving = true

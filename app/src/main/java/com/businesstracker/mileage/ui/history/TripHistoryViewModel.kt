@@ -84,14 +84,16 @@ class TripHistoryViewModel @Inject constructor(
                 require(miles.isFinite() && miles > 0 && end > start)
                 val id = java.util.UUID.randomUUID().toString()
                 val rate = manualTripRate.getApplicableRate(date)
-                val first = route.points.first()
-                val last = route.points.last()
+                val first = route.points.firstOrNull()
+                val last = route.points.lastOrNull()
                 val trip = TripEntity(
                     id, date, start, end, origin, destination,
-                    first.latitude, first.longitude, last.latitude, last.longitude,
+                    first?.latitude ?: 0.0, first?.longitude ?: 0.0,
+                    last?.latitude ?: 0.0, last?.longitude ?: 0.0,
                     miles, miles, BusinessEntity.MY_SUCCULENT_CORNER.displayName,
                     "", "MANUAL_ODOMETER", "BUSINESS", rate, miles * rate,
-                    "Manually entered trip · estimated driving route", route.waypointsJson(),
+                    if (first == null) "Manually entered trip" else "Manually entered trip · estimated driving route",
+                    route.waypointsJson(),
                     "PENDING", null, classificationSource = "MANUAL"
                 )
                 tripRepository.insertTrip(trip)

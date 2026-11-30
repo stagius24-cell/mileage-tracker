@@ -2,6 +2,8 @@ package com.businesstracker.mileage.ui.history
 
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Build
+import java.security.MessageDigest
 import com.businesstracker.mileage.data.local.entity.SavedLocationEntity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -9,6 +11,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+
+internal class ManualRouteException(message: String) : Exception(message)
 
 internal data class ManualRoutePoint(val latitude: Double, val longitude: Double)
 
@@ -36,6 +40,17 @@ internal suspend fun calculateManualDrivingRoute(
     val key = context.packageManager.getApplicationInfo(context.packageName, PackageManager.GET_META_DATA)
         .metaData?.getString("com.google.android.geo.API_KEY")
     require(!key.isNullOrBlank()) { "Driving route service is unavailable." }
+    @Suppress("DEPRECATION")
+    val signingCertificate = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
+            .signingInfo?.apkContentsSigners?.firstOrNull()
+    } else {
+        context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_SIGNATURES)
+            .signatures?.firstOrNull()
+    }
+    val fingerprint = signingCertificate?.let {
+        MessageDigest.getInstance("SHA-1").digest(it.toByteArray()).joinToString("") { byte -> "%02X".format(byte) }
+    }
     val request = JSONObject().put("origin", waypoint(origin)).put("destination", waypoint(destination))
         .put("travelMode", "DRIVE").put("routingPreference", "TRAFFIC_UNAWARE")
         .put("polylineEncoding", "GEO_JSON_LINESTRING")
@@ -47,9 +62,16 @@ internal suspend fun calculateManualDrivingRoute(
         connection.doOutput = true
         connection.setRequestProperty("Content-Type", "application/json")
         connection.setRequestProperty("X-Goog-Api-Key", key)
+        connection.setRequestProperty("X-Android-Package", context.packageName)
+        fingerprint?.let { connection.setRequestProperty("X-Android-Cert", it) }
         connection.setRequestProperty("X-Goog-FieldMask", "routes.distanceMeters,routes.polyline.geoJsonLinestring")
         connection.outputStream.use { it.write(request.toString().toByteArray(Charsets.UTF_8)) }
-        check(connection.responseCode == 200) { "Driving route lookup failed." }
+        when (connection.responseCode) {
+            200 -> Unit
+            401, 403 -> throw ManualRouteException("Automatic routing is unavailable for this app configuration.")
+            400, 404 -> throw ManualRouteException("No driving route found. Check both addresses.")
+            else -> throw ManualRouteException("The routing service is temporarily unavailable.")
+        }
         val response = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
         val route = response.getJSONArray("routes").getJSONObject(0)
         val coordinates = route.getJSONObject("polyline").getJSONObject("geoJsonLinestring").getJSONArray("coordinates")
