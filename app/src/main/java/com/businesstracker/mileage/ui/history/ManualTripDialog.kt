@@ -2,6 +2,13 @@ package com.businesstracker.mileage.ui.history
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -64,10 +71,23 @@ internal fun ManualTripDialog(
             routeError = "Couldn’t calculate a driving route. Check the addresses or try again."
         }
     }
-    AppFloatingBottomSheet(
-        onDismissRequest = onDismiss, isDismissible = !saving,
-        title = "Add trip"
-    ) {
+    Dialog(onDismissRequest = { if (!saving) onDismiss() }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars).imePadding(), contentAlignment = Alignment.BottomCenter) {
+            Surface(Modifier.fillMaxWidth().heightIn(max = maxHeight * 0.94f), shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp), color = MaterialTheme.colorScheme.surface) {
+                Column {
+                    Box(Modifier.fillMaxWidth().height(32.dp).pointerInput(saving) {
+                        var drag = 0f
+                        detectVerticalDragGestures(onDragStart = { drag = 0f }, onDragEnd = { if (!saving && drag > 70.dp.toPx()) onDismiss() }) { change, amount ->
+                            change.consume()
+                            drag += amount
+                        }
+                    }, contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(36.dp, 4.dp).background(MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(2.dp)))
+                    }
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Add trip", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                        IconButton(onClick = onDismiss, enabled = !saving) { Icon(Icons.Default.Close, contentDescription = "Close") }
+                    }
             Column(Modifier.fillMaxWidth().weight(1f, fill = false).padding(horizontal = 20.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val timeFormat = java.time.format.DateTimeFormatter.ofPattern(if (android.text.format.DateFormat.is24HourFormat(LocalContext.current)) "HH:mm" else "h:mm a")
                 ManualPickerRow("Date & time", "${LocalDate.parse(date).format(java.time.format.DateTimeFormatter.ofPattern("MMM d, yyyy"))} · ${LocalTime.parse(start).format(timeFormat)} – ${LocalTime.parse(end).format(timeFormat)}${if (overnight) " (+1 day)" else ""}") { if (!saving) picker = "schedule" }
@@ -118,6 +138,9 @@ internal fun ManualTripDialog(
                 } catch (e: Exception) { error = e.message ?: "Check date and times." }
             }) { Text(if (saving) "Saving…" else "Save trip") }
             }
+                }
+            }
+        }
     }
     if (picker == "schedule") {
         com.businesstracker.mileage.ui.components.DateTimeRangePicker(

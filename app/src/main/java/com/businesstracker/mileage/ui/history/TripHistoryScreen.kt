@@ -65,6 +65,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -1091,9 +1092,11 @@ private fun HistoryTitle(
             }
             Spacer(Modifier.width(4.dp))
         }
-        Text("Trip History", style = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp, fontWeight = FontWeight.Bold), color = primaryText)
+        Text("All trips", style = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp, fontWeight = FontWeight.Bold), color = primaryText)
         Spacer(Modifier.weight(1f))
-        TextButton(onClick = onAddTrip) { Text("+ Add trip") }
+        IconButton(onClick = onAddTrip, modifier = Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(SucculentPrimary.copy(alpha = 0.13f))) {
+            Icon(Icons.Default.Add, contentDescription = "Add trip", tint = SucculentPrimary)
+        }
     }
 }
 
