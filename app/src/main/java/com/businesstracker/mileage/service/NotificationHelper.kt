@@ -10,6 +10,8 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import com.businesstracker.mileage.R
 import com.businesstracker.mileage.receiver.ServiceActionReceiver
+import com.businesstracker.mileage.receiver.TripClassificationReceiver
+import android.net.Uri
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.Locale
 import java.util.concurrent.TimeUnit
@@ -140,77 +142,65 @@ class NotificationHelper @Inject constructor(
         notificationManager.notify(NOTIFICATION_TRACKING_ID, notification)
     }
 
-    fun showTripDetectedNotification(tripId: String, distanceMiles: Double) {
-        // App launch or classification screen pending intent
-        val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            putExtra("EXTRA_TRIP_ID", tripId)
-        }
-        val pendingIntent = launchIntent?.let {
-            PendingIntent.getActivity(
-                context,
-                tripId.hashCode(),
-                it,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-        }
-
-        val notification = NotificationCompat.Builder(context, CHANNEL_TRIPS_ID)
-            .setContentTitle("New trip detected (${String.format(Locale.US, "%.1f", distanceMiles)} mi)")
-            .setContentText("Tap to classify for MySucculentCorner.")
-            .setSmallIcon(android.R.drawable.ic_menu_directions)
-            .setAutoCancel(true)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setContentIntent(pendingIntent)
-            .build()
-
-        notificationManager.notify(NOTIFICATION_TRIP_DETECTED_ID, notification)
+    fun showTripDetectedNotification(tripId: String, distanceMiles: Double, durationMillis: Long = 0L) {
+        showClassificationNotification(tripId, distanceMiles, durationMillis, null, false)
     }
 
     fun showTripSuggestionNotification(
         tripId: String,
         distanceMiles: Double,
         suggestedCategory: String,
-        matchCount: Int
+        matchCount: Int,
+        durationMillis: Long = 0L
     ) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (androidx.core.content.ContextCompat.checkSelfPermission(
-                    context,
-                    android.Manifest.permission.POST_NOTIFICATIONS
-                ) != android.content.pm.PackageManager.PERMISSION_GRANTED
-            ) {
-                return
-            }
-        }
+        showClassificationNotification(tripId, distanceMiles, durationMillis, suggestedCategory, true)
+    }
 
+    private fun showClassificationNotification(
+        tripId: String, distanceMiles: Double, durationMillis: Long,
+        suggestion: String?, openConfirmation: Boolean
+    ) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED) return
+
+        val notificationId = NOTIFICATION_SMART_SUGGESTION_BASE_ID + (tripId.hashCode() and 0x3fffffff)
         val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            data = Uri.Builder().scheme("mileage").authority("trip").appendPath(tripId).build()
             putExtra(EXTRA_TRIP_ID, tripId)
-            putExtra(EXTRA_OPEN_CONFIRMATION, true)
+            putExtra(EXTRA_OPEN_CONFIRMATION, openConfirmation)
         }
-        val pendingIntent = launchIntent?.let {
-            PendingIntent.getActivity(
-                context,
-                tripId.hashCode(),
-                it,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
+        val openIntent = launchIntent?.let {
+            PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         }
-
-        val formattedDist = String.format(Locale.US, "%.1f", distanceMiles)
-        val isBusiness = suggestedCategory.equals("BUSINESS", ignoreCase = true)
-        val displayCategory = if (isBusiness) "Business" else "Personal"
-
+        fun action(category: String): PendingIntent {
+            val intent = Intent(context, TripClassificationReceiver::class.java).apply {
+                action = TripClassificationReceiver.ACTION_CLASSIFY
+                data = Uri.Builder().scheme("mileage").authority("classify").appendPath(tripId).appendPath(category).build()
+                putExtra(EXTRA_TRIP_ID, tripId)
+                putExtra(TripClassificationReceiver.EXTRA_CATEGORY, category)
+                putExtra(TripClassificationReceiver.EXTRA_NOTIFICATION_ID, notificationId)
+            }
+            return PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        }
+        val recommendation = when (suggestion?.uppercase(Locale.ROOT)) {
+            "BUSINESS" -> " · Business recommended"
+            "PERSONAL" -> " · Personal recommended"
+            else -> ""
+        }
+        val summary = String.format(Locale.US, "%.1f mi · %s%s", distanceMiles, formatDuration(durationMillis.coerceAtLeast(0)), recommendation)
         val notification = NotificationCompat.Builder(context, CHANNEL_TRIPS_ID)
-            .setContentTitle("Trip completed ($formattedDist mi)")
-            .setContentText("Suggested: $displayCategory (based on $matchCount trips). Tap to review.")
+            .setContentTitle("Trip completed")
+            .setContentText(summary)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(summary))
             .setSmallIcon(android.R.drawable.ic_menu_directions)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setContentIntent(pendingIntent)
+            .setContentIntent(openIntent)
+            .addAction(0, "Business", action("BUSINESS"))
+            .addAction(0, "Personal", action("PERSONAL"))
             .build()
-
-        val notificationId = NOTIFICATION_SMART_SUGGESTION_BASE_ID + kotlin.math.abs(tripId.hashCode() % 1000)
         notificationManager.notify(notificationId, notification)
     }
 

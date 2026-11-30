@@ -106,6 +106,8 @@
         </receiver>
 
         <!-- Pending Intent Receiver for Notification Actions (Pause/Resume/End) -->
+        <receiver android:name=".receiver.TripClassificationReceiver" android:exported="false" />
+
         <receiver
             android:name=".receiver.ServiceActionReceiver"
             android:enabled="true"

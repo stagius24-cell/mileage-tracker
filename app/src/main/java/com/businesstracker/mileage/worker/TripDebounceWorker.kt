@@ -236,7 +236,8 @@ class TripDebounceWorker @AssistedInject constructor(
                 if (finalizedTrip.classification == TripClassification.UNREVIEWED.value) {
                     notificationHelper.showTripDetectedNotification(
                         finalizedTrip.id,
-                        finalizedTrip.totalDistanceMiles
+                        finalizedTrip.totalDistanceMiles,
+                        (finalizedTrip.endTime - finalizedTrip.startTime).coerceAtLeast(0)
                     )
                 }
             }

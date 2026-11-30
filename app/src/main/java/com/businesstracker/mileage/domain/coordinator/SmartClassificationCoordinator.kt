@@ -184,7 +184,8 @@ class SmartClassificationCoordinator @Inject constructor(
                             tripId = trip.id,
                             distanceMiles = trip.totalDistanceMiles,
                             suggestedCategory = decision.suggestedCategory,
-                            matchCount = decision.confirmedTripCount
+                            matchCount = decision.confirmedTripCount,
+                            durationMillis = (trip.endTime - trip.startTime).coerceAtLeast(0)
                         )
                     }
                     SmartClassificationResult.Suggested(
@@ -207,7 +208,8 @@ class SmartClassificationCoordinator @Inject constructor(
                         tripId = trip.id,
                         distanceMiles = trip.totalDistanceMiles,
                         suggestedCategory = decision.suggestedCategory,
-                        matchCount = decision.confirmedTripCount
+                        matchCount = decision.confirmedTripCount,
+                            durationMillis = (trip.endTime - trip.startTime).coerceAtLeast(0)
                     )
                 }
                 SmartClassificationResult.Suggested(
@@ -225,7 +227,7 @@ class SmartClassificationCoordinator @Inject constructor(
                 if (mode != SmartClassificationMode.SUGGEST_ONLY &&
                     trip.classification == TripClassification.UNREVIEWED.value
                 ) {
-                    notificationHelper.showTripDetectedNotification(trip.id, trip.totalDistanceMiles)
+                    notificationHelper.showTripDetectedNotification(trip.id, trip.totalDistanceMiles, (trip.endTime - trip.startTime).coerceAtLeast(0))
                 }
                 SmartClassificationResult.NoSuggestion(
                     tripId = trip.id,

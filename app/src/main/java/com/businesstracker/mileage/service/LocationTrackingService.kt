@@ -1544,7 +1544,7 @@ class LocationTrackingService : Service() {
                     if (!tripFinalizationCoordinator.isSmartRecognitionAttached()) {
                         finalizedTrip?.let { trip ->
                             if (trip.classification == com.businesstracker.mileage.domain.model.TripClassification.UNREVIEWED.value) {
-                                notificationHelper.showTripDetectedNotification(trip.id, trip.totalDistanceMiles)
+                                notificationHelper.showTripDetectedNotification(trip.id, trip.totalDistanceMiles, (trip.endTime - trip.startTime).coerceAtLeast(0))
                             }
                         }
                     }
