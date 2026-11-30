@@ -5,8 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.text.input.KeyboardType
 import com.businesstracker.mileage.ui.components.AppFloatingBottomSheet
 import com.businesstracker.mileage.data.local.entity.SavedLocationEntity
 import androidx.compose.foundation.rememberScrollState
@@ -19,13 +17,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import java.time.*
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ManualTripDialog(
     onDismiss: () -> Unit,
     savedLocations: List<SavedLocationEntity>,
-    onSave: (String, Long, Long, String, String, Double, Boolean, (String?) -> Unit) -> Unit
+    onSave: (String, Long, Long, String, String, ManualDrivingRoute, (String?) -> Unit) -> Unit
 ) {
     var date by remember { mutableStateOf(LocalDate.now().toString()) }
     var start by remember { mutableStateOf("09:00") }
@@ -33,11 +33,27 @@ internal fun ManualTripDialog(
     var overnight by remember { mutableStateOf(false) }
     var origin by remember { mutableStateOf("") }
     var destination by remember { mutableStateOf("") }
-    var miles by remember { mutableStateOf("") }
-    var business by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var picker by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current.applicationContext
+    val originAddress = origin.trim()
+    val destinationAddress = destination.trim()
+    val hasEndpoints = originAddress.isNotBlank() && destinationAddress.isNotBlank()
+    var retry by remember { mutableIntStateOf(0) }
+    var route by remember(originAddress, destinationAddress, savedLocations, retry) { mutableStateOf<ManualDrivingRoute?>(null) }
+    var routeFailed by remember(originAddress, destinationAddress, savedLocations, retry) { mutableStateOf(false) }
+    LaunchedEffect(originAddress, destinationAddress, savedLocations, retry) {
+        if (!hasEndpoints) return@LaunchedEffect
+        delay(600)
+        try {
+            route = calculateManualDrivingRoute(context, originAddress, destinationAddress, savedLocations)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            routeFailed = true
+        }
+    }
     AppFloatingBottomSheet(
         onDismissRequest = onDismiss, isDismissible = !saving,
         title = "Add trip"
@@ -49,29 +65,36 @@ internal fun ManualTripDialog(
                 OutlinedTextField(origin, { origin = it }, label = { Text("Starting location") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), singleLine = true, enabled = !saving)
                 TextButton(onClick = { picker = "destination" }, enabled = !saving) { Text("Choose saved destination") }
                 OutlinedTextField(destination, { destination = it }, label = { Text("Destination") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), singleLine = true, enabled = !saving)
-                OutlinedTextField(miles, { miles = it }, label = { Text("Distance (miles)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, enabled = !saving)
-                Row { Checkbox(business, { business = it }, enabled = !saving); Text("Business trip", Modifier.padding(top = 12.dp)) }
+                val calculatedRoute = route
+                when {
+                    calculatedRoute != null -> Text("%.1f mi · Estimated driving distance".format(calculatedRoute.miles))
+                    routeFailed -> {
+                        Text("Couldn’t find a driving route. Check both addresses or try again.",
+                            color = MaterialTheme.colorScheme.error)
+                        TextButton(onClick = { retry++ }) { Text("Retry route") }
+                    }
+                    hasEndpoints -> Text("Calculating driving route…")
+                }
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp, androidx.compose.ui.Alignment.End)) {
             TextButton(onDismiss, enabled = !saving) { Text("Cancel") }
-            Button(enabled = !saving, shape = RoundedCornerShape(12.dp), onClick = {
+            Button(enabled = !saving && route != null, shape = RoundedCornerShape(12.dp), onClick = {
                 try {
                     val day = LocalDate.parse(date)
                     val zone = ZoneId.systemDefault()
                     val from = day.atTime(LocalTime.parse(start)).atZone(zone).toInstant().toEpochMilli()
                     val to = day.plusDays(if (overnight) 1 else 0).atTime(LocalTime.parse(end)).atZone(zone).toInstant().toEpochMilli()
-                    val distance = miles.toDoubleOrNull()
+                    val drivingRoute = checkNotNull(route)
                     require(to > from) { "End time must be after start time." }
-                    require(distance != null && distance.isFinite() && distance > 0) { "Enter a positive mileage." }
                     require(origin.isNotBlank() && destination.isNotBlank()) { "Enter both locations." }
                     saving = true
-                    onSave(day.toString(), from, to, origin.trim(), destination.trim(), distance, business) {
+                    onSave(day.toString(), from, to, origin.trim(), destination.trim(), drivingRoute) {
                         saving = false
                         if (it == null) onDismiss() else error = it
                     }
-                } catch (e: Exception) { error = e.message ?: "Check date, times and mileage." }
+                } catch (e: Exception) { error = e.message ?: "Check date and times." }
             }) { Text(if (saving) "Saving…" else "Save trip") }
             }
     }

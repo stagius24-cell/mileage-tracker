@@ -14,9 +14,9 @@ android {
         applicationId = "com.businesstracker.mileage"
         minSdk = 26
         targetSdk = 35
-        versionCode = 288
-        versionName = "1.0.288"
-        buildConfigField("String", "VERSION_UPDATE_NOTE", "\"Raise date and time picker actions above navigation bar.\"")
+        versionCode = 289
+        versionName = "1.0.289"
+        buildConfigField("String", "VERSION_UPDATE_NOTE", "\"Calculate driving routes and mileage for manual business trips.\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

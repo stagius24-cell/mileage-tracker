@@ -76,24 +76,29 @@ class TripHistoryViewModel @Inject constructor(
     @ApplicationContext private val context: Context? = null
 ) : ViewModel() {
 
-    fun addManualTrip(date: String, start: Long, end: Long, origin: String, destination: String,
-                      miles: Double, business: Boolean, done: (String?) -> Unit) {
+    internal fun addManualTrip(date: String, start: Long, end: Long, origin: String, destination: String,
+                      route: ManualDrivingRoute, done: (String?) -> Unit) {
         viewModelScope.launch {
             try {
+                val miles = route.miles
                 require(miles.isFinite() && miles > 0 && end > start)
                 val id = java.util.UUID.randomUUID().toString()
                 val rate = manualTripRate.getApplicableRate(date)
-                val trip = TripEntity(id, date, start, end, origin, destination,
-                    0.0, 0.0, 0.0, 0.0, miles, if (business) miles else 0.0,
-                    if (business) BusinessEntity.MY_SUCCULENT_CORNER.displayName else BusinessEntity.PERSONAL.displayName,
-                    if (business) "" else "Personal Drive", "MANUAL_ODOMETER",
-                    if (business) "BUSINESS" else "PERSONAL", rate, if (business) miles * rate else 0.0,
-                    "Manually entered trip", "[]", "PENDING", null,
-                    classificationSource = "MANUAL")
+                val first = route.points.first()
+                val last = route.points.last()
+                val trip = TripEntity(
+                    id, date, start, end, origin, destination,
+                    first.latitude, first.longitude, last.latitude, last.longitude,
+                    miles, miles, BusinessEntity.MY_SUCCULENT_CORNER.displayName,
+                    "", "MANUAL_ODOMETER", "BUSINESS", rate, miles * rate,
+                    "Manually entered trip · estimated driving route", route.waypointsJson(),
+                    "PENDING", null, classificationSource = "MANUAL"
+                )
                 tripRepository.insertTrip(trip)
                 clearAllFilters()
                 context?.let { MileageSyncWorker.enqueueOneTimeSync(it) }
                 done(null)
+                selectTripForDetails(trip)
             } catch (e: Exception) { done("Unable to save trip. Please try again.") }
         }
     }

@@ -158,8 +158,8 @@ fun TripHistoryScreen(
     if (showManualTrip) ManualTripDialog(
         savedLocations = state.savedLocations,
         onDismiss = { showManualTrip = false },
-        onSave = { date, start, end, origin, destination, miles, business, done ->
-            viewModel.addManualTrip(date, start, end, origin, destination, miles, business, done)
+        onSave = { date, start, end, origin, destination, route, done ->
+            viewModel.addManualTrip(date, start, end, origin, destination, route, done)
         }
     )
 
