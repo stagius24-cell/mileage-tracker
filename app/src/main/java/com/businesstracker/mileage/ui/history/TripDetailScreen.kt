@@ -374,15 +374,6 @@ fun TripDetailScreen(
             }
         }
 
-        val hasOpenStreetMapRoute = remember(trip.waypointsJson) {
-            runCatching {
-                JSONArray(trip.waypointsJson).optJSONObject(0)?.optString(MANUAL_ROUTE_SOURCE_KEY) == MANUAL_ROUTE_SOURCE
-            }.getOrDefault(false)
-        }
-        if (hasOpenStreetMapRoute) {
-            ManualRouteAttribution(Modifier.fillMaxWidth().padding(horizontal = 16.dp))
-        }
-
         // 3. Grouped Fintech Cards
         Column(
             modifier = Modifier

@@ -79,7 +79,6 @@ internal fun ManualTripDialog(
                 when {
                     calculatedRoute != null -> {
                         Text("%.1f mi · Estimated driving distance".format(calculatedRoute.miles))
-                        ManualRouteAttribution()
                     }
                     routeError != null -> {
                         Text(routeError.orEmpty(),
@@ -157,17 +156,6 @@ private fun ManualPickerRow(label: String, value: String, onClick: () -> Unit) {
         Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             Column { Text(label, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant); Text(value, fontWeight = FontWeight.Medium) }
             Text("⌄")
-        }
-    }
-}
-
-@Composable
-internal fun ManualRouteAttribution(modifier: Modifier = Modifier) {
-    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Text("Routing © OpenStreetMap contributors", modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelSmall)
-        TextButton(onClick = { uriHandler.openUri("https://www.openstreetmap.org/fixthemap") }) {
-            Text("Fix the map", style = MaterialTheme.typography.labelSmall)
         }
     }
 }

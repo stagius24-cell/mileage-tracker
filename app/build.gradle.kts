@@ -14,8 +14,8 @@ android {
         applicationId = "com.businesstracker.mileage"
         minSdk = 26
         targetSdk = 35
-        versionCode = 291
-        versionName = "1.0.291"
+        versionCode = 292
+        versionName = "1.0.292"
         buildConfigField("String", "VERSION_UPDATE_NOTE", "\"Calculate manual trip routes with OpenStreetMap routing.\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
