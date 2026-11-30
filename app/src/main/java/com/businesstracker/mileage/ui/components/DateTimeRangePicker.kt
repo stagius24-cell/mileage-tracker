@@ -131,7 +131,12 @@ fun DateTimeRangePicker(
                             Text(error ?: "Duration · ${minutes / 60}h ${minutes % 60}m", modifier = Modifier.fillMaxWidth().padding(8.dp), fontSize = 12.sp, color = if (error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
-                    Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .windowInsetsPadding(WindowInsets.navigationBarsIgnoringVisibility)
+                            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 40.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
                         OutlinedButton(onClick = onCancel, modifier = Modifier.weight(1f).height(48.dp), shape = RoundedCornerShape(12.dp)) { Text("Cancel") }
                         Button(onClick = { onApply(date, start, end, overnight) }, enabled = error == null, modifier = Modifier.weight(1f).height(48.dp), shape = RoundedCornerShape(12.dp)) { Text("Apply") }
                     }
