@@ -29,6 +29,7 @@ import java.time.*
 import java.time.format.DateTimeFormatter
 
 /** Draft selections are committed together. Zone gaps and ambiguous DST times require correction. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DateTimeRangePicker(
     initialDate: LocalDate, initialStart: LocalTime, initialEnd: LocalTime,
