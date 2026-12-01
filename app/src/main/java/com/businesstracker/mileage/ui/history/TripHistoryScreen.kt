@@ -1452,27 +1452,16 @@ private fun CompactTripReceiptRow(
                     modifier = Modifier.padding(bottom = 2.dp)
                 )
             }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            Surface(
+                shape = RoundedCornerShape(7.dp),
+                color = chipBg
             ) {
-                Surface(
-                    shape = RoundedCornerShape(7.dp),
-                    color = chipBg
-                ) {
-                    Text(
-                        text = classLabel,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = chipText,
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
-                    )
-                }
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = "Open trip details",
-                    tint = mutedText,
-                    modifier = Modifier.size(16.dp)
+                Text(
+                    text = classLabel,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = chipText,
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
                 )
             }
         }

@@ -1966,6 +1966,11 @@ fun SettingsScreen(
         val recentUpdates = remember {
             listOf(
                 VersionEntry(
+                    version = "v1.0.296",
+                    summary = "Remove right arrow icon from each trip row in Trip History.",
+                    date = "Nov 30, 2026"
+                ),
+                VersionEntry(
                     version = "v1.0.279",
                     summary = "Keep active drive Duration on 1 line, remove Live mileage label, and shorten active tracking card height.",
                     date = "Nov 28, 2026"
