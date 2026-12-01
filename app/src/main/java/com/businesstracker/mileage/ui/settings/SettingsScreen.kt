@@ -1966,6 +1966,11 @@ fun SettingsScreen(
         val recentUpdates = remember {
             listOf(
                 VersionEntry(
+                    version = "v1.0.297",
+                    summary = "Remove redundant Business button row from Edit Trip sheet.",
+                    date = "Nov 30, 2026"
+                ),
+                VersionEntry(
                     version = "v1.0.296",
                     summary = "Remove right arrow icon from each trip row in Trip History.",
                     date = "Nov 30, 2026"
