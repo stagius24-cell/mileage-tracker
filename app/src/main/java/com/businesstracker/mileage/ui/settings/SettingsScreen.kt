@@ -1966,6 +1966,11 @@ fun SettingsScreen(
         val recentUpdates = remember {
             listOf(
                 VersionEntry(
+                    version = "v1.0.298",
+                    summary = "Add quick Business / Personal classification buttons in Trip Details for unclassified trips.",
+                    date = "Dec 6, 2026"
+                ),
+                VersionEntry(
                     version = "v1.0.297",
                     summary = "Remove redundant Business button row from Edit Trip sheet.",
                     date = "Nov 30, 2026"

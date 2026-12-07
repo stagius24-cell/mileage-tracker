@@ -716,6 +716,104 @@ fun TripDetailScreen(
                         }
                     }
                 }
+            } else if (isUnreviewed) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    color = cardBackground,
+                    border = BorderStroke(1.dp, dividerColor)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            text = "Classify this trip",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = primaryText
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Surface(
+                                onClick = {
+                                    onSaveTrip(
+                                        trip.id,
+                                        "BUSINESS",
+                                        BusinessEntity.MY_SUCCULENT_CORNER.displayName,
+                                        TripPurpose.NURSERY_PICKUP,
+                                        trip.notes,
+                                        null,
+                                        null
+                                    )
+                                },
+                                modifier = Modifier.weight(1f).height(40.dp),
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (isDark) SucculentPrimary.copy(alpha = 0.16f) else Color(0xFFEDF5F0),
+                                border = BorderStroke(1.dp, Color(0xFF168354))
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxSize(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.BusinessCenter,
+                                        contentDescription = null,
+                                        tint = Color(0xFF168354),
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        text = "Business",
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = Color(0xFF168354)
+                                    )
+                                }
+                            }
+                            Surface(
+                                onClick = {
+                                    onSaveTrip(
+                                        trip.id,
+                                        "PERSONAL",
+                                        BusinessEntity.PERSONAL.displayName,
+                                        "Personal Drive",
+                                        trip.notes,
+                                        null,
+                                        null
+                                    )
+                                },
+                                modifier = Modifier.weight(1f).height(40.dp),
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (isDark) Color(0xFF3B82F6).copy(alpha = 0.16f) else Color(0xFFEFF6FF),
+                                border = BorderStroke(1.dp, if (isDark) Color(0xFF60A5FA) else Color(0xFF2563EB))
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxSize(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.DirectionsCar,
+                                        contentDescription = null,
+                                        tint = if (isDark) Color(0xFF93C5FD) else Color(0xFF2563EB),
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        text = "Personal",
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (isDark) Color(0xFF93C5FD) else Color(0xFF2563EB)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
 
             // 4. Always-visible Origin & Destination
